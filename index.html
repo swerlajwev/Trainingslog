@@ -932,6 +932,44 @@ function parseVicoachText(raw){
   const legL = afterLabel('Bein L', {min: 3, max: 25}) || beforeLabel('Bein L', {min: 3, max: 25});
   if(legL != null) result.muscleLegL = legL;
   
+  /* Präzise Muster: Wert steht direkt hinter der Überschrift bzw. vor der Einheit.
+     Diese überschreiben die unscharfe Label-Suche oben (die hat Werte aus den Beschreibungstexten erwischt). */
+  const grab = (re, lo, hi) => {
+    const m = t.match(re);
+    if(!m) return null;
+    const n = numOf(m[1]);
+    if(n == null) return null;
+    if(lo != null && n < lo) return null;
+    if(hi != null && n > hi) return null;
+    return n;
+  };
+  const NUM = '(\\d+(?:[.,]\\d+)?)';
+  const setIf = (key, val) => { if(val != null) result[key] = val; };
+  setIf('weight',        grab(new RegExp('Gesamt[uü]bersicht\\s+' + NUM + '\\s*kg','i'), 30, 250));
+  setIf('water',         grab(new RegExp('\\bWasser\\s+' + NUM + '\\s*kg\\s+Intrazellul','i'), 15, 120));
+  setIf('muscle',        grab(new RegExp('\\bMuskelmasse\\s+' + NUM + '\\s*kg\\s+Muskelprotein','i'), 10, 90));
+  setIf('fat',           grab(new RegExp('\\bFettmasse\\s+' + NUM + '\\s*kg\\s+Essentielles','i'), 1, 100));
+  setIf('visceral',      grab(new RegExp('Viszerales Fett\\s+' + NUM + '\\s*kg','i'), 0, 20));
+  setIf('cellFit',       grab(new RegExp('Phasenwinkel\\s+' + NUM + '\\s*°','i'), 1, 15));
+  setIf('oxygen',        grab(new RegExp('SpO2\\s+' + NUM + '\\s*%','i'), 50, 100));
+  setIf('hr',            grab(new RegExp('Herzfrequenz\\s+' + NUM + '\\s*bpm','i'), 25, 220));
+  setIf('hrv',           grab(new RegExp(NUM + '\\s*ms\\s+Allgemeiner Normbereich','i'), 3, 300));
+  setIf('bioage',        grab(new RegExp('Bioage\\s+' + NUM + '(?!\\d|\\s*kg)','i'), 5, 100));
+  setIf('waterIntra',    grab(new RegExp('Intrazellul[aä]res Wasser\\s+' + NUM + '\\s*kg','i'), 5, 80));
+  setIf('waterExtra',    grab(new RegExp('Extrazellul[aä]res Wasser\\s+' + NUM + '\\s*kg','i'), 2, 50));
+  setIf('muscleProtein', grab(new RegExp('Muskelprotein\\s+' + NUM + '\\s*kg','i'), 3, 40));
+  setIf('muscleWater',   grab(new RegExp('Wasser im Muskel\\s+' + NUM + '\\s*kg','i'), 3, 50));
+  setIf('fatEssential',  grab(new RegExp('Essentielles Fett\\s+' + NUM + '\\s*kg','i'), 1, 30));
+  setIf('fatReserve',    grab(new RegExp('Fettreserve\\s+' + NUM + '\\s*kg','i'), 0, 60));
+  setIf('muscleTorso',   grab(new RegExp('Torso\\s+' + NUM + '\\s*kg','i'), 3, 50));
+  setIf('muscleArmR',    grab(new RegExp('Arm R\\s+' + NUM + '\\s*kg','i'), 0.5, 20));
+  setIf('muscleArmL',    grab(new RegExp('Arm L\\s+' + NUM + '\\s*kg','i'), 0.5, 20));
+  setIf('muscleLegR',    grab(new RegExp('Bein R\\s+' + NUM + '\\s*kg','i'), 2, 30));
+  setIf('muscleLegL',    grab(new RegExp('Bein L\\s+' + NUM + '\\s*kg','i'), 2, 30));
+  /* Datum direkt hinter "mescan" (ignoriert Datumsangaben in Hinweis-Bannern) */
+  const dm2 = t.match(/mes\s*can\s*(\d{2})\.(\d{2})\.(\d{4})/i);
+  if(dm2) result.date = `${dm2[3]}-${dm2[2]}-${dm2[1]}`;
+
   if(result.water == null && result.waterIntra != null && result.waterExtra != null){
     result.water = Math.round((result.waterIntra + result.waterExtra) * 10) / 10;
   }
