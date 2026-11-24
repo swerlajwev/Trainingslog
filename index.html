@@ -482,7 +482,6 @@ function scoreCardHtml(sessionLike, label){
         ${sc.training!=null?`<span>TRAINING ${sc.training}%</span>`:''}
         ${sc.recordPct!=null?`<span title="Bester Satz im Vergleich zu deinem bisherigen Rekord je Übung">VOM REKORD ${sc.recordPct}%</span>`:''}
       </div>
-      ${sc.newExercises && sc.newExercises.length ? `<div class="mono" style="font-size:.58rem;color:var(--gold);margin-top:.5rem;line-height:1.5;">★ NEU (zählt noch nicht): ${sc.newExercises.map(escapeHtml).join(', ')}</div>` : ''}
     </div>`;
 }
 const DAY_SWATCHES = ['var(--lime)','var(--sky)','var(--pink)','var(--orange)','var(--green)','var(--red)'];
@@ -2020,13 +2019,22 @@ function scanMetricDefs(){
     {key:'bioage', label:'BIO-ALTER', unit:'J.', dec:0, get:s=>s.bioage, goodUp:false, tab:'gesundheit', color:'var(--lime)'},
   ];
 }
+/* "Aktuelle" Scans für den Durchschnitt: alle der letzten 6 Wochen (ab der neuesten Messung),
+   sind das weniger als 2, die letzten 3 – alte Scans von vor Monaten fließen nicht ein. */
+function recentScansForAvg(scans){
+  if(!scans.length) return [];
+  const lastT = new Date(scans[scans.length-1].date).getTime();
+  const win = scans.filter(s=> lastT - new Date(s.date).getTime() <= 42*86400000);
+  return win.length >= 2 ? win : scans.slice(-3);
+}
 function renderScanOverview(scans){
   const last = scans[scans.length-1];
   const prev = scans.length > 1 ? scans[scans.length-2] : null;
   const first = scans[0];
   const days = Math.round((Date.now() - new Date(last.date).getTime()) / 86400000);
   const defs = scanMetricDefs();
-  const tiles = defs.filter(m=>m.get(last) != null).map(m=>{
+  const recent = recentScansForAvg(scans);
+  const tiles =defs.filter(m=>m.get(last) != null).map(m=>{
     const v = m.get(last), pv = prev ? m.get(prev) : null;
     let dHtml = '';
     if(pv != null){
@@ -2042,6 +2050,7 @@ function renderScanOverview(scans){
     return `<button class="tile" data-scan-tab="${m.tab}">
       <div class="t-lbl">${dot}${m.label}</div>
       <div class="t-val" style="color:${m.color};">${fmtNum(v, m.dec)}<small>${m.unit}</small></div>
+      ${(()=>{ const vals = recent.map(m.get).filter(x=>typeof x==='number' && isFinite(x)); if(vals.length < 2) return ''; const avg = vals.reduce((a,b)=>a+b,0)/vals.length; return `<div class="t-sub" style="color:var(--text-mute);">Ø aktuell ${fmtNum(avg, m.dec)} ${m.unit}</div>`; })()}
       <div class="t-foot">${dHtml || '<span class="t-sub">erste Messung</span>'}${sparklineHtml(scans, m.get, m.color)}</div>
     </button>`;
   }).join('');
@@ -2078,7 +2087,7 @@ function renderScanOverview(scans){
     </div>
     ${summary}
     <div class="tile-grid">${tiles}</div>
-    <div class="mono" style="font-size:.55rem;color:var(--text-faint);margin:-.3rem 0 1rem;line-height:1.5;">Kleine Zahl = Veränderung zum letzten Scan (grün = gut, rot = schlecht). Punkt = Normbereich. Antippen für Details.</div>
+    <div class="mono" style="font-size:.55rem;color:var(--text-faint);margin:-.3rem 0 1rem;line-height:1.5;">Kleine Zahl = Veränderung zum letzten Scan (grün = gut, rot = schlecht). Punkt = Normbereich. Antippen für Details.${recent.length >= 2 ? `<br>Ø aktuell = Schnitt aus ${recent.length} Scans (${new Date(recent[0].date).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})}–${new Date(recent[recent.length-1].date).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})}) – gleicht Tagesschwankungen aus.` : ''}</div>
     ${checkHtml}
     ${scans.length > 1 ? `<div class="mono" style="font-size:.6rem;color:var(--text-faint);margin-bottom:.8rem;">Seit der ersten Messung (${new Date(first.date).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'2-digit'})}): Gewicht ${first.weight!=null&&last.weight!=null?((last.weight-first.weight>=0?'+':'')+fmtNum(last.weight-first.weight,1)+' kg'):'—'} · Muskeln ${first.muscle!=null&&last.muscle!=null?((last.muscle-first.muscle>=0?'+':'')+fmtNum(last.muscle-first.muscle,1)+' kg'):'—'} · Fett ${first.fat!=null&&last.fat!=null?((last.fat-first.fat>=0?'+':'')+fmtNum(last.fat-first.fat,1)+' kg'):'—'}</div>` : ''}
     <button class="btn-outline mono" data-scan-action="list" style="font-size:.7rem;">${ICON.history} ALLE ${scans.length} MESSUNG${scans.length===1?'':'EN'} · BEARBEITEN / LÖSCHEN</button>
@@ -2258,9 +2267,9 @@ function renderScanList(){
 /* ================= EXERCISE DETAIL MIT 1RM-TOGGLE ================= */
 function renderExerciseDetail(){
   const exName = state.exerciseName;
-  if(!exName) return `<button class="back" data-back="scan">${ICON.chevronLeft} Zurück</button><div class="empty">Keine Übung ausgewählt.</div>`;
+  if(!exName) return `<button class="back" data-back="${state.exerciseBack||'kraft'}">${ICON.chevronLeft} Zurück</button><div class="empty">Keine Übung ausgewählt.</div>`;
   const progress = exerciseProgress(exName);
-  if(!progress.length) return `<button class="back" data-back="scan">${ICON.chevronLeft} Zurück</button><div class="empty">Für "${exName}" gibt es noch keine Einträge.</div>`;
+  if(!progress.length) return `<button class="back" data-back="${state.exerciseBack||'kraft'}">${ICON.chevronLeft} Zurück</button><div class="empty">Für "${exName}" gibt es noch keine Einträge.</div>`;
   const mode = state.exerciseChartMode || 'max';
   const chartData = progress.map(p => ({
     ...p,
@@ -2286,7 +2295,7 @@ function renderExerciseDetail(){
   for(let v=rMin; v<=rMax; v+=step) ticks.push(v);
   const yTickLines = ticks.map(v=>`<line x1="${padL}" y1="${sY(v).toFixed(1)}" x2="${w-padR}" y2="${sY(v).toFixed(1)}" stroke="var(--border)" stroke-width="1" stroke-dasharray="2,4"/><text x="${padL-6}" y="${(sY(v)+3).toFixed(1)}" fill="var(--text-faint)" font-size="9" font-family="JetBrains Mono, monospace" text-anchor="end">${v}</text>`).join('');
   return `
-    <button class="back" data-back="scan">${ICON.chevronLeft} Zurück</button>
+    <button class="back" data-back="${state.exerciseBack||'kraft'}">${ICON.chevronLeft} Zurück</button>
     <div class="eyebrow mono">ÜBUNGS-VERLAUF</div>
     <div class="h1 display" style="margin-bottom:1rem;">${escapeHtml(exName)}</div>
     <div class="ex-chart-toggle">
@@ -2321,7 +2330,6 @@ function renderExerciseDetail(){
 }
 
 /* ================= HOME (mit TRAINING/TESTS) ================= */
-function newMark(x, y){ return `<text x="${x.toFixed(1)}" y="${Math.max(9,y).toFixed(1)}" fill="var(--gold)" font-size="10" text-anchor="middle" style="pointer-events:none;">★</text>`; }
 function chartYAxis(rangeMin, rangeMax, scaleY, padL, w, padR){
   const step = (rangeMax - rangeMin) > 40 ? 10 : 5;
   let ticks = [];
@@ -2343,7 +2351,7 @@ function renderScoreChart(onlyTest){
   const points = chronological.map(s=>{
     const sc = computeScore(s);
     const day = DAYS[s.dayType];
-    return { y: Math.max(0, Math.min(110, sc.overall ?? 0)), accent: day ? day.accent : 'var(--lime)', id: s.id, isNew: !!(sc.newExercises && sc.newExercises.length) };
+    return { y: Math.max(0, Math.min(110, sc.overall ?? 0)), accent: day ? day.accent : 'var(--lime)', id: s.id, };
   });
   const ys = points.map(p=>p.y);
   const dataMin = Math.min(...ys); const dataMax = Math.max(...ys);
@@ -2360,7 +2368,7 @@ function renderScoreChart(onlyTest){
   const stepX = points.length>1 ? (w - padL - padR) / (points.length-1) : 0;
   const scaleY = v => h - padB - ((v - rangeMin) / (rangeMax - rangeMin)) * (h - padT - padB);
   const pathD = points.map((p,i)=> `${i===0?'M':'L'} ${(padL+i*stepX).toFixed(1)} ${scaleY(p.y).toFixed(1)}`).join(' ');
-  const dots = points.map((p,i)=>`<circle cx="${(padL+i*stepX).toFixed(1)}" cy="${scaleY(p.y).toFixed(1)}" r="6" fill="${p.accent}" stroke="${p.isNew?'var(--gold)':'#000'}" stroke-width="${p.isNew?2.5:1.5}" style="cursor:pointer;" data-chart-point="${p.id}"></circle>${p.isNew?newMark(padL+i*stepX, scaleY(p.y)-11):''}<circle cx="${(padL+i*stepX).toFixed(1)}" cy="${scaleY(p.y).toFixed(1)}" r="16" fill="transparent" style="cursor:pointer;" data-chart-point="${p.id}"></circle>`).join('');
+  const dots = points.map((p,i)=>`<circle cx="${(padL+i*stepX).toFixed(1)}" cy="${scaleY(p.y).toFixed(1)}" r="6" fill="${p.accent}" stroke="#000" stroke-width="1.5" style="cursor:pointer;" data-chart-point="${p.id}"></circle><circle cx="${(padL+i*stepX).toFixed(1)}" cy="${scaleY(p.y).toFixed(1)}" r="16" fill="transparent" style="cursor:pointer;" data-chart-point="${p.id}"></circle>`).join('');
   const avgY = ys.reduce((a,b)=>a+b,0)/ys.length;
   return `
     <div class="eyebrow mono" style="margin:1.5rem 0 .5rem;">GESAMT-VERLAUF (${points.length} SESSIONS)</div>
@@ -2370,7 +2378,7 @@ function renderScoreChart(onlyTest){
         ${chartYAxis(rangeMin, rangeMax, scaleY, padL, w, padR)}
         <path d="${pathD}" fill="none" stroke="var(--lime)" stroke-width="2.2"/>${dots}
       </svg>
-      <div class="mono" style="font-size:.6rem;color:var(--text-mute);text-align:center;margin-top:.5rem;">Gesamt-Ø ${Math.round(avgY)}%${points.some(p=>p.isNew)?' · <span style="color:var(--gold)">★ = neue Übung dabei</span>':''}</div>
+      <div class="mono" style="font-size:.6rem;color:var(--text-mute);text-align:center;margin-top:.5rem;">Gesamt-Ø ${Math.round(avgY)}%</div>
     </div>`;
 }
 function renderDayScoreChart(dayKey, dayLabel, dayAccent){
@@ -2381,7 +2389,7 @@ function renderDayScoreChart(dayKey, dayLabel, dayAccent){
     const tier = sc.overall != null ? getTier(Math.min(sc.overall,100)) : null;
     return `<div class="eyebrow mono" style="margin:1.2rem 0 .5rem;color:${dayAccent};">${dayLabel} · 1 SESSION</div><div class="frame" style="--accent:${dayAccent};padding:1rem;"><span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span><div style="text-align:center;"><div class="mono" style="font-size:1.8rem;color:${tier?tier.color:'var(--text)'};">${sc.overall!=null?sc.overall+'%':'–'}</div><div class="mono" style="font-size:.6rem;color:var(--text-faint);margin-top:.3rem;">${fmtDate(sessions[0].date)}</div></div></div>`;
   }
-  const points = sessions.map(s=>{ const sc = computeScore(s); return { y: Math.max(0, Math.min(110, sc.overall ?? 0)), id: s.id, isNew: !!(sc.newExercises && sc.newExercises.length) }; });
+  const points = sessions.map(s=>{ const sc = computeScore(s); return { y: Math.max(0, Math.min(110, sc.overall ?? 0)), id: s.id, }; });
   const ys = points.map(p=>p.y);
   const dataMin = Math.min(...ys); const dataMax = Math.max(...ys);
   const mid = (dataMin + dataMax) / 2;
@@ -2397,7 +2405,7 @@ function renderDayScoreChart(dayKey, dayLabel, dayAccent){
   const stepX = points.length>1 ? (w - padL - padR) / (points.length-1) : 0;
   const scaleY = v => h - padB - ((v - rangeMin) / (rangeMax - rangeMin)) * (h - padT - padB);
   const pathD = points.map((p,i)=> `${i===0?'M':'L'} ${(padL+i*stepX).toFixed(1)} ${scaleY(p.y).toFixed(1)}`).join(' ');
-  const dots = points.map((p,i)=>`<circle cx="${(padL+i*stepX).toFixed(1)}" cy="${scaleY(p.y).toFixed(1)}" r="5" fill="${dayAccent}" stroke="${p.isNew?'var(--gold)':'#000'}" stroke-width="${p.isNew?2.5:1.5}" style="cursor:pointer;" data-chart-point="${p.id}"></circle>${p.isNew?newMark(padL+i*stepX, scaleY(p.y)-10):''}<circle cx="${(padL+i*stepX).toFixed(1)}" cy="${scaleY(p.y).toFixed(1)}" r="14" fill="transparent" style="cursor:pointer;" data-chart-point="${p.id}"></circle>`).join('');
+  const dots = points.map((p,i)=>`<circle cx="${(padL+i*stepX).toFixed(1)}" cy="${scaleY(p.y).toFixed(1)}" r="5" fill="${dayAccent}" stroke="#000" stroke-width="1.5" style="cursor:pointer;" data-chart-point="${p.id}"></circle><circle cx="${(padL+i*stepX).toFixed(1)}" cy="${scaleY(p.y).toFixed(1)}" r="14" fill="transparent" style="cursor:pointer;" data-chart-point="${p.id}"></circle>`).join('');
   const avgY = ys.reduce((a,b)=>a+b,0)/ys.length;
   return `
     <div class="eyebrow mono" style="margin:1.2rem 0 .5rem;color:${dayAccent};">${dayLabel} · ${points.length} SESSIONS · Ø ${Math.round(avgY)}%</div>
@@ -2509,7 +2517,7 @@ function renderProfile(){
     <div class="field-row"><div class="f-lbl">Geschlecht</div>${seg('gender', p.gender, [['m','MÄNNL.'],['w','WEIBL.']])}</div>
     <div class="field-row" style="flex-wrap:wrap;"><div><div class="f-lbl">Erfahrung</div><div class="f-sub">${expTxt[p.experience]||'bitte wählen'}</div></div>${seg('experience', p.experience, [['anfaenger','ANF.'],['fortgeschritten','FORT.'],['erfahren','ERF.']])}</div>`;
   const trainBody = `
-    <div class="field-row"><div><div class="f-lbl">Wochenziel</div><div class="f-sub">Trainingstage pro Woche (Streak)</div></div>${seg('weekGoal', ts.weekGoal, [[2,'2'],[3,'3'],[4,'4'],[5,'5'],[6,'6']])}</div>
+    <div class="field-row"><div><div class="f-lbl">Wochenziel</div><div class="f-sub">Trainingstage pro Woche (Streak)</div></div>${seg('weekGoal', ts.weekGoal, [[1,'1'],[2,'2'],[3,'3'],[4,'4'],[5,'5'],[6,'6'],[7,'7']])}</div>
     <div class="field-row" style="flex-wrap:wrap;"><div><div class="f-lbl">Wiederholungs-Ziel</div><div class="f-sub">für den Gewichts-Vorschlag</div></div>${seg('repRange', ts.repMin+'-'+ts.repMax, [['6-10','6–10'],['8-12','8–12'],['10-15','10–15']])}</div>
     <div class="field-row" style="flex-wrap:wrap;"><div><div class="f-lbl">Steigerung</div><div class="f-sub">Auto: ≤20 kg → 2 · ≤40 kg → 2,5 · sonst 5</div></div>${seg('increment', ts.increment, [['auto','AUTO'],['1','1'],['2','2'],['2.5','2,5'],['5','5']])}</div>
     <div class="mono" style="font-size:.62rem;color:var(--text-faint);line-height:1.6;margin-top:.7rem;">
@@ -2585,6 +2593,10 @@ function renderStreak(){
     ${row('LÄNGSTE STREAK', longest+' Wochen', 'var(--lime)')}
     ${row('SESSIONS INSGESAMT', total, 'var(--sky)')}
     ${row('DABEI SEIT', since+' Wochen', 'var(--text-mute)')}
+    <div class="frame" style="--accent:var(--lime);margin-bottom:.75rem;padding:1rem;"><span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <div class="eyebrow mono" style="margin-bottom:.6rem;">WOCHENZIEL · TAGE PRO WOCHE</div>
+      <div class="seg">${[1,2,3,4,5,6,7].map(n=>`<button class="${getTrainSettings().weekGoal===n?'on':''}" data-pf-set="weekGoal" data-val="${n}" style="flex:1;">${n}</button>`).join('')}</div>
+    </div>
     <div class="mono" style="font-size:.75rem;color:var(--text-mute);margin-top:.5rem;line-height:1.6;">Eine Streak-Woche zählt, wenn du an mindestens ${getTrainSettings().weekGoal} verschiedenen Tagen (Mo–So) trainiert hast.</div>
   `;
 }
@@ -2707,7 +2719,7 @@ function renderSession(){
     const cardio = isCardio(d.dayType, ex.name);
     const occ = exerciseOccurrences(ex.name, d.id);
     const hasHistory = occ.length > 0 || state.sessions.some(s=>s.id!==d.id && (s.exercises||[]).some(e=>e.name===ex.name));
-    const sugHtml = suggestHtml(suggestionFor(d.dayType, ex.name)) + (hasHistory ? '' : '<span class="new-tag">NEU</span>');
+    const sugHtml = suggestHtml(suggestionFor(d.dayType, ex.name));
     const moveButtons = `<div style="display:flex;gap:.2rem;"><button class="move-btn" data-move-up="${exIdx}" title="Nach oben" ${exIdx===0?'disabled style="opacity:.3"':''}>${ICON.arrowUp}</button><button class="move-btn" data-move-down="${exIdx}" title="Nach unten" ${exIdx===d.exercises.length-1?'disabled style="opacity:.3"':''}>${ICON.arrowDown}</button><button class="move-btn" data-swap-ex="${exIdx}" title="Übung tauschen" style="font-family:var(--font-mono);">⇄</button></div>`;
     if(cardio){
       const cSets = ex.sets.map((s,idx)=>`<div class="set-grid-norm">
@@ -2721,7 +2733,7 @@ function renderSession(){
       <div class="ex-card frame" style="--accent:${day.accent}" data-ex-card="${escapeHtml(ex.name)}">
         <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
         <div class="ex-head">
-          <div class="ex-title" style="min-width:0;flex:1;">${escapeHtml(ex.name)} <span class="mono" style="font-size:.55rem;color:var(--sky);letter-spacing:.12em;">CARDIO</span>${hasHistory?'':'<span class="new-tag">NEU</span>'}</div>
+          <div class="ex-title" style="min-width:0;flex:1;">${escapeHtml(ex.name)} <span class="mono" style="font-size:.55rem;color:var(--sky);letter-spacing:.12em;">CARDIO</span></div>
           <div style="display:flex;align-items:center;gap:.2rem;">${moveButtons}<button class="x-btn" data-remove-ex="${escapeHtml(ex.name)}">${ICON.trash}</button></div>
         </div>
         <div class="header-row" style="grid-template-columns:1.5rem 1fr auto 1fr 1.5rem;"><span></span><span class="header-label">DAUER</span><span></span><span class="header-label">DISTANZ (KM, OPTIONAL)</span><span></span></div>
@@ -2856,18 +2868,65 @@ function renderHistory(){
 }
 
 /* ================= KRAFT TAB ================= */
+/* Jede Übung steht unter dem Tag, an dem sie ZULETZT gemacht wurde.
+   Übungen, deren letzter Tag archiviert/gelöscht ist, landen unter "ALTE PLÄNE". */
+function kraftGroupsByLastDay(){
+  const DAYS = getDayTypes();
+  const seen = new Map();
+  sortedSessionsDesc().forEach(s=>{
+    (s.exercises||[]).forEach(ex=>{
+      if(!ex || !ex.name || seen.has(ex.name)) return;
+      const sets = normSets(ex);
+      if(!sets.length) return;
+      seen.set(ex.name, {name:ex.name, dayType:s.dayType, date:s.date, sessionId:s.id, sets});
+    });
+  });
+  const groups = {}, ARCH = '__archiv__';
+  seen.forEach(item=>{
+    const day = DAYS[item.dayType];
+    const key = (!day || day.archived) ? ARCH : day.key;
+    const topW = Math.max(...item.sets.map(x=>x.weight));
+    const topR = Math.max(...item.sets.filter(x=>x.weight===topW).map(x=>x.reps));
+    const occ = exerciseOccurrences(item.name, item.sessionId, item.date);
+    let trend = 0;
+    if(occ.length){ const a = bestE1RM(item.sets), b = bestE1RM(occ[0].sets); if(b){ const r = a / b; trend = r > 1.01 ? 1 : r < 0.99 ? -1 : 0; } }
+    const poolIdx = day ? day.pool.indexOf(item.name) : -1;
+    (groups[key] = groups[key] || []).push({...item, topW, topR, trend, hasPrev: occ.length > 0, poolIdx: poolIdx < 0 ? 999 : poolIdx});
+  });
+  const order = Object.values(DAYS).filter(d=>!d.archived).sort((a,b)=>(a.isTest?1:0)-(b.isTest?1:0)).map(d=>d.key);
+  const out = [];
+  order.forEach(k=>{ if(groups[k]) out.push({key:k, label:DAYS[k].label, color:DAYS[k].accent, isTest:DAYS[k].isTest, items:groups[k]}); });
+  if(groups[ARCH]) out.push({key:ARCH, label:'ALTE PLÄNE', color:'var(--text-mute)', archive:true, items:groups[ARCH]});
+  out.forEach(g=>g.items.sort((a,b)=> a.poolIdx - b.poolIdx || new Date(b.date) - new Date(a.date)));
+  return out;
+}
 function renderKraft(){
-  const kraft = kraftwerteByGroup();
+  const kraft = kraftGroupsByLastDay();
+  const fmtW = v => String(Math.round(v*10)/10).replace('.', ',');
+  const row = (u, color) => {
+    const tr = !u.hasPrev ? '' : u.trend > 0 ? '<span style="color:var(--green);">▲</span>' : u.trend < 0 ? '<span style="color:var(--red);">▼</span>' : '<span style="color:var(--text-faint);">=</span>';
+    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:.6rem;padding:.4rem 0;border-bottom:1px dashed var(--border);cursor:pointer;" data-exercise-open="${escapeHtml(u.name)}">
+      <div style="min-width:0;">
+        <div style="font-size:.85rem;color:var(--text);">${escapeHtml(u.name)}</div>
+        <div class="mono" style="font-size:.55rem;color:var(--text-faint);">ZULETZT ${new Date(u.date).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'2-digit'})}</div>
+      </div>
+      <div class="mono" style="font-size:.95rem;color:${color};white-space:nowrap;">${tr} ${fmtW(u.topW)} kg <span style="font-size:.65rem;color:var(--text-mute);">× ${u.topR}</span> ›</div>
+    </div>`;
+  };
   return `
     <div class="eyebrow mono">KRAFT</div>
-    <div class="h1 display" style="margin-bottom:1rem;">KRAFTWERTE</div>
-    ${kraft.length ? kraft.map(g=>`<div class="frame" style="--accent:${g.color};padding:.9rem 1rem;margin-bottom:.6rem;">
+    <div class="h1 display" style="margin-bottom:.4rem;">KRAFTWERTE</div>
+    <div class="mono" style="font-size:.58rem;color:var(--text-faint);margin-bottom:1rem;line-height:1.5;">Schwerster Satz vom letzten Mal. ▲/▼ = stärker/schwächer als beim Mal davor. Jede Übung steht unter dem Tag, an dem du sie zuletzt gemacht hast.</div>
+    ${kraft.length ? kraft.map(g=> g.archive ? `<div class="profile-section" style="margin-top:1rem;">
+        <div class="profile-section-header" data-toggle-kraft-archive="1">
+          <div style="display:flex;align-items:center;gap:.5rem;"><span class="scan-group-toggle ${state.kraftArchiveOpen?'open':''}">▶</span><span class="eyebrow mono">ALTE PLÄNE</span></div>
+          <span class="mono" style="font-size:.7rem;color:var(--text-mute);">${g.items.length} Übung${g.items.length===1?'':'en'}</span>
+        </div>
+        <div class="profile-section-content ${state.kraftArchiveOpen?'':'collapsed'}">${g.items.map(u=>row(u, 'var(--text-dim)')).join('')}</div>
+      </div>` : `<div class="frame" style="--accent:${g.color};padding:.9rem 1rem;margin-bottom:.6rem;">
       <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
-      <div class="eyebrow mono" style="color:${g.color};margin-bottom:.7rem;">${g.label}</div>
-      ${g.items.map(u=>`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.4rem;cursor:pointer;" data-exercise-open="${escapeHtml(u.name)}">
-        <div class="mono" style="font-size:.8rem;color:var(--text-dim);text-decoration:underline;text-decoration-color:var(--text-faint);text-underline-offset:3px;">${u.name}</div>
-        <div class="mono" style="font-size:1rem;color:${g.color};">${u.maxWeight} kg ›</div>
-      </div>`).join('')}
+      <div class="eyebrow mono" style="color:${g.color};margin-bottom:.4rem;">${g.label}${g.isTest?' <span class="test-badge">TEST</span>':''}</div>
+      ${g.items.map(u=>row(u, g.color)).join('')}
     </div>`).join('') : '<div class="empty">Noch keine Kraftwerte vorhanden.</div>'}
   `;
 }
@@ -3076,7 +3135,7 @@ function attachListeners(){
     try{ const data = await extractPdf(file); state.pdfParsing = false; state.modal = null; state.scanForm = data; state.scanEditIndex = null; state.scanFromPdf = true; state.view = 'scan-form'; render(); window.scrollTo(0,0); }
     catch(err){ state.pdfParsing = false; state.pdfError = 'PDF konnte nicht gelesen werden: ' + (err.message || err); state.modal = null; render(); }
   }));
-  app.querySelectorAll('[data-exercise-open]').forEach(el=>el.addEventListener('click', (e)=>{ e.stopPropagation(); state.exerciseName = el.getAttribute('data-exercise-open'); state.view = 'exercise'; render(); }));
+  app.querySelectorAll('[data-exercise-open]').forEach(el=>el.addEventListener('click', (e)=>{ e.stopPropagation(); state.exerciseBack = state.view; state.exerciseName = el.getAttribute('data-exercise-open'); state.view = 'exercise'; render(); }));
   app.querySelectorAll('[data-exercise-goto-session]').forEach(el=>el.addEventListener('click', ()=>{ state.detailId = el.getAttribute('data-exercise-goto-session'); state.confirmDelete = false; state.view = 'detail'; render(); }));
   app.querySelectorAll('[data-ex-chart-mode]').forEach(el=>el.addEventListener('click', ()=>{ state.exerciseChartMode = el.getAttribute('data-ex-chart-mode'); render(); }));
   app.querySelectorAll('[data-export-backup]').forEach(el=>el.addEventListener('click', ()=>{ exportBackup(); showToast('BACKUP EXPORTIERT'); }));
@@ -3193,6 +3252,7 @@ function attachListeners(){
     }});
   }));
   app.querySelectorAll('[data-unarchive]').forEach(el=>el.addEventListener('click', ()=>{ upsertCustomDay(el.getAttribute('data-unarchive'), {archived:false}); showToast('TAG REAKTIVIERT'); render(); }));
+  app.querySelectorAll('[data-toggle-kraft-archive]').forEach(el=>el.addEventListener('click', ()=>{ state.kraftArchiveOpen = !state.kraftArchiveOpen; render(); }));
   app.querySelectorAll('[data-toggle-archive]').forEach(el=>el.addEventListener('click', ()=>{ state.archiveOpen = !state.archiveOpen; render(); }));
   app.querySelectorAll('[data-resume-session]').forEach(el=>el.addEventListener('click', ()=>{ state.view = 'session'; render(); }));
   app.querySelectorAll('[data-newday-open]').forEach(el=>el.addEventListener('click', ()=>{ state.newDay = {name:'', short:'', shortTouched:false, accent:DAY_SWATCHES[0]}; state.view='newday'; render(); }));
