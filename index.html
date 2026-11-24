@@ -192,6 +192,50 @@
   .test-badge{display:inline-block;padding:.1rem .4rem;font-size:.55rem;font-family:var(--font-mono);background:color-mix(in srgb,var(--orange) 20%,transparent);color:var(--orange);border-radius:2px;margin-left:.3rem;letter-spacing:.1em;}
   .ex-chart-toggle{display:flex;gap:.4rem;margin-bottom:1rem;}
   .ex-chart-toggle .chip{flex:1;font-size:.65rem;padding:.5rem;}
+  /* --- v52 --- */
+  .resume-banner{display:flex;align-items:center;justify-content:space-between;gap:.75rem;width:100%;padding:.9rem 1rem;margin-bottom:1rem;border:1px solid var(--lime);background:color-mix(in srgb,var(--lime) 10%,transparent);color:var(--text);text-align:left;}
+  .resume-banner .go{font-family:var(--font-display);font-size:.8rem;letter-spacing:.12em;color:var(--lime);white-space:nowrap;}
+  .new-tag{display:inline-block;font-family:var(--font-mono);font-size:.5rem;letter-spacing:.1em;padding:.08rem .3rem;margin-left:.35rem;border:1px solid var(--gold);color:var(--gold);vertical-align:middle;}
+  .tile-grid{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:.8rem;}
+  @media (min-width:860px){.tile-grid{grid-template-columns:repeat(3,1fr);}}
+  .tile{position:relative;background:rgba(24,24,27,.6);border:1px solid var(--border);padding:.75rem .8rem;text-align:left;color:inherit;display:flex;flex-direction:column;gap:.2rem;min-height:6.2rem;}
+  .tile:hover{border-color:var(--border-hover);}
+  .tile .t-lbl{font-family:var(--font-mono);font-size:.55rem;letter-spacing:.14em;color:var(--text-mute);display:flex;align-items:center;gap:.35rem;}
+  .tile .t-val{font-family:var(--font-display);font-size:1.6rem;font-weight:600;line-height:1.05;}
+  .tile .t-val small{font-family:var(--font-mono);font-size:.6rem;color:var(--text-mute);font-weight:400;margin-left:.2rem;}
+  .tile .t-foot{display:flex;align-items:center;justify-content:space-between;gap:.3rem;margin-top:auto;}
+  .tile .t-sub{font-family:var(--font-mono);font-size:.55rem;color:var(--text-faint);}
+  .dot{width:7px;height:7px;border-radius:50%;display:inline-block;flex-shrink:0;}
+  .check-row{display:flex;align-items:center;gap:.6rem;padding:.55rem 0;border-bottom:1px dashed var(--border);}
+  .check-row:last-child{border-bottom:none;}
+  .check-row .c-main{flex:1;min-width:0;}
+  .check-row .c-name{font-size:.82rem;}
+  .check-row .c-txt{font-size:.68rem;color:var(--text-mute);line-height:1.4;}
+  .check-row .c-val{font-family:var(--font-mono);font-size:.85rem;text-align:right;white-space:nowrap;}
+  .scan-tabs{display:flex;gap:.3rem;margin-bottom:1rem;overflow-x:auto;}
+  .scan-tabs .chip{flex:1 0 auto;font-size:.6rem;letter-spacing:.12em;padding:.55rem .5rem;}
+  .missing-hint{font-family:var(--font-mono);font-size:.55rem;color:var(--orange);margin-top:.25rem;}
+  .input-missing{border-color:var(--orange) !important;}
+  .lib-cat{font-family:var(--font-mono);font-size:.6rem;letter-spacing:.15em;color:var(--text-mute);margin:1rem 0 .45rem;}
+  .lib-wrap{display:flex;flex-wrap:wrap;gap:.4rem;}
+  .lib-btn{padding:.45rem .65rem;border:1px solid var(--border);background:transparent;color:var(--text-dim);font-size:.8rem;}
+  .lib-btn.on{border-color:var(--lime);color:var(--lime);}
+  .modal-scroll{max-height:80vh;overflow-y:auto;}
+  .prof-hero{display:flex;align-items:center;gap:1rem;margin-bottom:1rem;}
+  .prof-avatar{width:3.4rem;height:3.4rem;border-radius:50%;border:1.5px solid var(--lime);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:1.4rem;color:var(--lime);flex-shrink:0;}
+  .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem;margin-bottom:1.2rem;}
+  .stat-cell{border:1px solid var(--border);padding:.55rem .3rem;text-align:center;}
+  .stat-cell .v{font-family:var(--font-mono);font-size:.95rem;color:var(--text);}
+  .stat-cell .l{font-family:var(--font-mono);font-size:.48rem;letter-spacing:.12em;color:var(--text-mute);margin-top:.15rem;}
+  .field-row{display:flex;align-items:center;justify-content:space-between;gap:.8rem;padding:.6rem 0;border-bottom:1px dashed var(--border);}
+  .field-row:last-child{border-bottom:none;}
+  .field-row .f-lbl{font-size:.82rem;color:var(--text-dim);}
+  .field-row .f-sub{font-size:.62rem;color:var(--text-faint);}
+  .field-row input{max-width:9rem;text-align:right;}
+  .seg{display:flex;gap:.3rem;}
+  .seg button{padding:.4rem .55rem;border:1px solid var(--border);background:transparent;color:var(--text-mute);font-family:var(--font-mono);font-size:.62rem;letter-spacing:.08em;}
+  .seg button.on{border-color:var(--lime);color:var(--lime);background:color-mix(in srgb,var(--lime) 10%,transparent);}
+  .archive-row{display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.7rem .9rem;border:1px dashed var(--border);margin-bottom:.45rem;}
 </style>
 </head><body>
 <div id="app"></div>
@@ -255,7 +299,38 @@ const NORM_RANGES = {
   hrv:      {min: 50, max: 100, unit: 'ms', label: 'HRV', goodUp: true},
 };
 const EXERCISE_INCREMENTS = { 'Schulterpresse': 2, 'Bizepscurls': 2 };
-function getIncrement(exName){ return EXERCISE_INCREMENTS[exName] || 5; }
+/* Steigerung: feste Ausnahmen > Profil-Einstellung > automatisch nach Gewichtsklasse */
+function getIncrement(exName, refWeight){
+  if(EXERCISE_INCREMENTS[exName]) return EXERCISE_INCREMENTS[exName];
+  const s = getTrainSettings();
+  if(s.increment && s.increment !== 'auto') return parseFloat(s.increment) || 5;
+  const w = parseFloat(refWeight);
+  if(!isNaN(w) && w > 0 && w <= 20) return 2;
+  if(!isNaN(w) && w > 20 && w < 40) return 2.5;
+  return 5;
+}
+function getTrainSettings(){
+  let p = null;
+  try{ p = state.profile; }catch(e){}
+  if(!p) p = loadProfile() || {};
+  return {
+    repMin: parseInt(p.repMin) || 8,
+    repMax: parseInt(p.repMax) || 12,
+    weekGoal: parseInt(p.weekGoal) || 3,
+    increment: p.increment || 'auto',
+  };
+}
+/* Übungs-Katalog: von Anfang an verfügbar, muss man nicht selbst eintippen */
+const EXERCISE_LIBRARY = {
+  'BRUST': ['Bankdrücken','Schrägbankdrücken','Kurzhantel-Bankdrücken','Kurzhantel-Schrägbank','Butterfly / Pec-Deck','Kabel-Flys','Untere Brust / Kabel-Flys','Dips','Liegestütze','Brustpresse (Maschine)'],
+  'RÜCKEN': ['Klimmzüge','Breiter Latzug','Enges Latziehen','High-to-Low Latziehen','T-Bar Row','Langhantelrudern','Kurzhantelrudern (einarmig)','Enges Rudern','Kabelrudern','Pullover am Kabel','Kreuzheben','Hyperextensions'],
+  'SCHULTERN': ['Schulterpresse','Kurzhantel-Schulterdrücken','Seitheben','Seitheben am Kabel','Frontheben','Hintere Schultern','Face Pulls','Reverse Butterfly','Shrugs'],
+  'ARME': ['Bizepscurls','Langhantelcurls','Hammercurls (einarmig)','Konzentrationscurls','Kabelcurls','Preacher Curls','Trizeps Push-Down','Trizeps überkopf','French Press','Enges Bankdrücken','Kickbacks','Unterarme'],
+  'BEINE': ['Kniebeugen','Beinpresse','Beinstrecker','Beinbeuger','Rumänisches Kreuzheben','Ausfallschritte','Bulgarian Split Squats','Hip Thrust','Wadenheben','Adduktoren','Abduktoren'],
+  'BAUCH': ['Crunches','Kabel-Crunches','Beinheben hängend','Plank','Russian Twists','Ab-Wheel'],
+  'CARDIO': ['Laufband','Fahrrad / Ergometer','Crosstrainer','Rudergerät','Stepper','Seilspringen','Laufen (draußen)','Radfahren (draußen)','Schwimmen'],
+};
+const DEFAULT_CARDIO = EXERCISE_LIBRARY['CARDIO'];
 const MOODS = {
   sehr_gut:{label:'SEHR GUT',color:'var(--lime)',score:100},gut:{label:'GUT',color:'var(--green)',score:80},
   normal:{label:'NORMAL',color:'var(--text)',score:55},nachdenklich:{label:'NACHDENKLICH',color:'var(--yellow)',score:50},
@@ -324,76 +399,57 @@ function sessionVolume(s){
 }
 
 /* ============================================================
-   NEUER SCORE: pro Übung relativ zum eigenen historischen Verlauf
+   SCORE: jede Übung wird NUR mit ihren eigenen FRÜHEREN Einheiten verglichen.
+   -> Dips mit 85 kg machen dich nicht "stärker" als Kabel-Flys mit 30 kg.
+   -> Eine Übung zum ersten Mal: zählt nicht in den Score (wird als NEU markiert).
+   Score je Übung = 60 % Kraft (bester Satz, 1RM geschätzt) + 40 % Volumen,
+   jeweils relativ zum Schnitt der letzten 3 Einheiten dieser Übung.
    ============================================================ */
-function computeExerciseScore(session, exName){
-  const referenceSessions = state.sessions.filter(s =>
-    s.id !== session.id &&
-    Array.isArray(s.exercises) &&
-    s.exercises.some(e => e.name === exName)
-  );
-  if(referenceSessions.length === 0) return 100;
-  
-  const refVolumes = referenceSessions.map(s => {
-    const ex = s.exercises.find(e => e.name === exName);
-    if (!ex) return null;
-    return (ex.sets || []).reduce((sum, st) => {
-      const w = parseFloat(st.weight);
-      const r = effectiveReps(st);
-      if (isNaN(w) || isNaN(r)) return sum;
-      return sum + w * r;
-    }, 0);
-  }).filter(v => v !== null && v > 0);
-  
-  if(refVolumes.length === 0) return 100;
-  const avgVolume = refVolumes.reduce((a, b) => a + b, 0) / refVolumes.length;
-  
-  const currentEx = session.exercises.find(e => e.name === exName);
-  if (!currentEx) return 100;
-  const currentVolume = (currentEx.sets || []).reduce((sum, st) => {
-    const w = parseFloat(st.weight);
-    const r = effectiveReps(st);
-    if (isNaN(w) || isNaN(r)) return sum;
-    return sum + w * r;
-  }, 0);
-  
-  if (currentVolume === 0) return 100;
-  
-  return Math.min(140, (currentVolume / avgVolume) * 100);
+function bestE1RM(sets){ let b = 0; sets.forEach(s=>{ const e = epley1RM(s.weight, s.reps) || 0; if(e > b) b = e; }); return b; }
+function setsVolume(sets){ return sets.reduce((a,s)=>a + s.weight*s.reps, 0); }
+function exerciseScoreDetail(session, exName){
+  const ex = (session.exercises||[]).find(e=>e.name===exName);
+  const cur = normSets(ex);
+  if(!cur.length) return null;
+  const prev = exerciseOccurrences(exName, session.id, session.date);
+  if(!prev.length) return {isNew:true, score:null, record:null};
+  const recent = prev.slice(0, 3);
+  const avgE = recent.reduce((a,o)=>a + bestE1RM(o.sets), 0) / recent.length;
+  const avgV = recent.reduce((a,o)=>a + setsVolume(o.sets), 0) / recent.length;
+  const curE = bestE1RM(cur), curV = setsVolume(cur);
+  if(!avgE || !avgV) return {isNew:false, score:null, record:null};
+  const ratio = 0.6 * (curE / avgE) + 0.4 * (curV / avgV);
+  const bestEver = Math.max(...prev.map(o=>bestE1RM(o.sets)));
+  return { isNew:false, score: Math.min(140, ratio * 100), record: bestEver ? (curE / bestEver * 100) : null,
+    rare: prev.length && (new Date(session.date) - new Date(prev[0].date)) > 28*86400000 };
 }
-
+function computeExerciseScore(session, exName){
+  const d = exerciseScoreDetail(session, exName);
+  return d && d.score != null ? d.score : null;
+}
 function computeScore(session){
-  const exNames = (session.exercises || []).map(e => e.name).filter(Boolean);
-  const uniqueExNames = [...new Set(exNames)];
-  
-  const exScores = [];
+  const uniqueExNames = [...new Set((session.exercises || []).map(e => e.name).filter(Boolean))];
+  const exScores = [], records = [], newExercises = [];
   uniqueExNames.forEach(name => {
-    const sc = computeExerciseScore(session, name);
-    if (sc !== null) exScores.push(sc);
+    const d = exerciseScoreDetail(session, name);
+    if(!d) return;
+    if(d.isNew){ newExercises.push(name); return; }
+    if(d.score != null) exScores.push(d.score);
+    if(d.record != null) records.push(d.record);
   });
-  
-  let training = null;
-  if (exScores.length > 0) {
-    training = exScores.reduce((a, b) => a + b, 0) / exScores.length;
-  }
-  
+  let training = exScores.length ? exScores.reduce((a,b)=>a+b,0) / exScores.length : null;
+  if(training == null && newExercises.length) training = 100;
   let overall = training;
-  if (overall != null) overall = Math.max(0, Math.min(110, Math.round(overall)));
-  
+  if(overall != null) overall = Math.max(0, Math.min(110, Math.round(overall)));
   const vol = sessionVolume(session);
-  
-  const daySessions = state.sessions.filter(s => s.dayType === session.dayType && s.id !== session.id);
-  const recordVol = daySessions.length ? Math.max(...daySessions.map(sessionVolume)) : null;
-  const recordPct = (recordVol && vol) ? Math.round((vol / recordVol) * 100) : null;
-  
+  const recordPct = records.length ? Math.round(records.reduce((a,b)=>a+b,0) / records.length) : null;
   const profile = loadProfile();
   let humanVol = null, humanPct = null;
-  if (isProfileComplete(profile) && vol > 0) {
+  if(isProfileComplete(profile) && vol > 0){
     const est = humanEstimate('__overall__', profile);
-    if (est) { humanVol = est; humanPct = Math.round((vol / est) * 100); }
+    if(est){ humanVol = est; humanPct = Math.round((vol / est) * 100); }
   }
-  
-  return { overall, training: training != null ? Math.round(training) : null, vol, avgVol: null, recordVol, recordPct, humanVol, humanPct, exScores };
+  return { overall, training: training != null ? Math.round(training) : null, vol, avgVol:null, recordVol:null, recordPct, humanVol, humanPct, exScores, newExercises, onlyNew: !exScores.length && newExercises.length > 0 };
 }
 
 /* === Epley 1RM === */
@@ -424,8 +480,9 @@ function scoreCardHtml(sessionLike, label){
       <div class="score-legend mono">
         <span style="color:${tier.color}">${tier.label}</span>
         ${sc.training!=null?`<span>TRAINING ${sc.training}%</span>`:''}
-        ${sc.recordPct!=null?`<span>REKORD ${sc.recordPct}%</span>`:''}
+        ${sc.recordPct!=null?`<span title="Bester Satz im Vergleich zu deinem bisherigen Rekord je Übung">VOM REKORD ${sc.recordPct}%</span>`:''}
       </div>
+      ${sc.newExercises && sc.newExercises.length ? `<div class="mono" style="font-size:.58rem;color:var(--gold);margin-top:.5rem;line-height:1.5;">★ NEU (zählt noch nicht): ${sc.newExercises.map(escapeHtml).join(', ')}</div>` : ''}
     </div>`;
 }
 const DAY_SWATCHES = ['var(--lime)','var(--sky)','var(--pink)','var(--orange)','var(--green)','var(--red)'];
@@ -454,7 +511,7 @@ function currentStreakWeeks(sessions){
   for(let i=0;i<1000;i++){
     const key = weekMondayKey(cursor);
     const count = wc[key] || 0;
-    if(first){ if(count>=3) streak++; } else { if(count>=3) streak++; else break; }
+    if(first){ if(count>=getTrainSettings().weekGoal) streak++; } else { if(count>=getTrainSettings().weekGoal) streak++; else break; }
     first = false;
     cursor = new Date(cursor.getTime() - 7*86400000);
   }
@@ -470,7 +527,7 @@ function longestStreakWeeks(sessions){
   let run = 0, best = 0;
   for(let t=minT; t<=maxT; t+=7*86400000){
     const key = weekMondayKey(new Date(t)); const count = wc[key] || 0;
-    if(count>=3){ run++; best = Math.max(best,run); } else run = 0;
+    if(count>=getTrainSettings().weekGoal){ run++; best = Math.max(best,run); } else run = 0;
   }
   return Math.max(best, currentStreakWeeks(sessions));
 }
@@ -535,7 +592,8 @@ function showToast(msg){
   el.textContent = msg;
   document.body.appendChild(el);
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(()=>{ const t = document.getElementById('toast'); if(t) t.remove(); }, 1800);
+  if(String(msg).length > 30){ el.style.maxWidth = '90vw'; el.style.width = 'max-content'; el.style.letterSpacing = '.02em'; el.style.lineHeight = '1.4'; el.style.textAlign = 'center'; }
+  toastTimer = setTimeout(()=>{ const t = document.getElementById('toast'); if(t) t.remove(); }, String(msg).length > 30 ? 4500 : 1800);
 }
 const STORE_KEY = 'trainingslog_sessions';
 const CUSTOM_DAYS_KEY = 'trainingslog_custom_days';
@@ -560,7 +618,7 @@ function normalizeScans(arr){
     const o = {...sc};
     Object.keys(o).forEach(k=>{ if(k!=='date' && typeof o[k]==='string' && o[k].trim()!=='' && isFinite(Number(o[k]))) o[k] = Number(o[k]); });
     return o;
-  });
+  }).sort((a,b)=> new Date(a.date) - new Date(b.date));
 }
 function loadBodyScans(){ try{ const raw = localStorage.getItem(BODY_SCANS_KEY); const p = raw ? JSON.parse(raw) : []; return normalizeScans(p); }catch(e){ return []; } }
 function saveBodyScans(scans, skipCloud){ try{ localStorage.setItem(BODY_SCANS_KEY, JSON.stringify(scans)); }catch(e){} if(!skipCloud) pushToCloud(); }
@@ -634,7 +692,7 @@ function togglePerArm(dayKey, name){
   ov[dayKey].perArm[name] = !ov[dayKey].perArm[name];
   saveExOverrides(ov);
 }
-function blankSet(dayKey, name){ return isPerArm(dayKey, name) ? {weight:'',repsLeft:'',repsRight:''} : {weight:'',reps:''}; }
+function blankSet(dayKey, name){ if(isCardio(dayKey, name)) return {min:'',km:''}; return isPerArm(dayKey, name) ? {weight:'',repsLeft:'',repsRight:''} : {weight:'',reps:''}; }
 function effectiveReps(st){
   if(st.repsLeft!==undefined || st.repsRight!==undefined){
     const l = parseFloat(st.repsLeft), r = parseFloat(st.repsRight);
@@ -661,10 +719,23 @@ function deleteExercise(dayKey, name){
   if(!ov[dayKey].deleted.includes(name)) ov[dayKey].deleted.push(name);
   saveExOverrides(ov);
 }
+function ensureInPool(dayKey, name){
+  if(getPool(dayKey).includes(name)) return;
+  const ov = loadExOverrides();
+  if(ov[dayKey] && ov[dayKey].deleted && ov[dayKey].deleted.includes(name)){
+    ov[dayKey].deleted = ov[dayKey].deleted.filter(n=>n!==name); saveExOverrides(ov, true);
+  }
+  if(!getPool(dayKey).includes(name)){
+    const pool = loadCustomPool(); if(!pool[dayKey]) pool[dayKey] = [];
+    pool[dayKey].push(name); saveCustomPool(pool, true);
+  }
+  pushToCloud();
+}
 function getDayTypes(){
   const merged = {};
   Object.keys(BUILTIN_DAY_TYPES).forEach(k=>{ merged[k] = {...BUILTIN_DAY_TYPES[k], pool:getPool(k), isTest:false}; });
-  loadCustomDays().forEach(d=>{ merged[d.key] = {...d, pool:getPool(d.key), isTest: isTestDay(d)}; });
+  loadCustomDays().forEach(d=>{ merged[d.key] = {...(merged[d.key]||{}), ...d, pool:getPool(d.key), isTest: isTestDay(d)}; });
+  Object.keys(merged).forEach(k=>{ if(merged[k].hidden) delete merged[k]; });
   return merged;
 }
 function exerciseStats(dayKey){
@@ -703,65 +774,152 @@ function kraftwerteByGroup(){
   });
   return result;
 }
+function isCardio(dayKey, name){
+  const ov = loadExOverrides();
+  const o = ov[dayKey] && ov[dayKey].cardio;
+  if(o && typeof o[name] === 'boolean') return o[name];
+  return DEFAULT_CARDIO.includes(name);
+}
+function toggleCardio(dayKey, name){
+  const ov = loadExOverrides();
+  if(!ov[dayKey]) ov[dayKey] = {};
+  if(!ov[dayKey].cardio) ov[dayKey].cardio = {};
+  ov[dayKey].cardio[name] = !isCardio(dayKey, name);
+  saveExOverrides(ov);
+}
+function isCardioSet(st){ return !!st && (st.min !== undefined || st.km !== undefined); }
+/* Normalisierte Sätze (Gewicht + Wdh) einer Übung aus einer Session. Bei L/R zählt die schwächere Seite. */
+function normSets(ex){
+  const sets = [];
+  (ex && ex.sets || []).forEach(st=>{
+    if(isCardioSet(st)) return;
+    const w = parseFloat(st.weight);
+    let r;
+    if(st.repsLeft !== undefined || st.repsRight !== undefined){
+      const l = parseFloat(st.repsLeft), rr = parseFloat(st.repsRight);
+      if(isNaN(l) && isNaN(rr)) return;
+      r = isNaN(l) ? rr : isNaN(rr) ? l : Math.min(l, rr);
+    } else r = parseFloat(st.reps);
+    if(!isNaN(w) && !isNaN(r) && w > 0 && r > 0) sets.push({weight:w, reps:r});
+  });
+  return sets;
+}
+let _sortedCache = {ref:null, len:-1, sig:'', arr:[]};
+function sortedSessionsDesc(){
+  const ss = state.sessions;
+  const sig = ss.length ? (ss[0].id + ss[0].date + ss[ss.length-1].id) : '';
+  if(_sortedCache.ref !== ss || _sortedCache.len !== ss.length || _sortedCache.sig !== sig){
+    _sortedCache = {ref:ss, len:ss.length, sig, arr:[...ss].sort((a,b)=> new Date(b.date) - new Date(a.date))};
+  }
+  return _sortedCache.arr;
+}
+/* Alle früheren Vorkommen einer Übung – über ALLE Trainingstage (Übung = Name), neueste zuerst. */
+function exerciseOccurrences(exName, excludeId, beforeDate){
+  const out = [];
+  const limit = beforeDate ? new Date(beforeDate).getTime() : Infinity;
+  sortedSessionsDesc().forEach(s=>{
+    if(excludeId && s.id === excludeId) return;
+    if(new Date(s.date).getTime() > limit) return;
+    const ex = (s.exercises||[]).find(e=>e.name===exName);
+    if(!ex) return;
+    const sets = normSets(ex);
+    if(sets.length) out.push({id:s.id, date:s.date, dayType:s.dayType, sets});
+  });
+  return out;
+}
 function lastSessionSetsFor(dayType, exName){
-  const sessions = state.sessions.filter(s=>s.dayType===dayType).sort((a,b)=> new Date(b.date) - new Date(a.date));
-  const perArm = isPerArm(dayType, exName);
-  for(const s of sessions){
-    const ex = s.exercises.find(e=>e.name===exName);
-    if(ex && ex.sets.length){
-      const sets = [];
-      ex.sets.forEach(st=>{
-        const w = parseFloat(st.weight);
-        let r;
-        if(perArm){
-          const l = parseFloat(st.repsLeft); const rr = parseFloat(st.repsRight);
-          if(isNaN(l) || isNaN(rr)) return;
-          r = Math.min(l, rr);
-        } else { r = parseFloat(st.reps); }
-        if(!isNaN(w) && !isNaN(r) && w > 0 && r > 0){ sets.push({ weight: w, reps: r }); }
-      });
-      if(sets.length) return sets;
-    }
-  }
-  return null;
+  const occ = exerciseOccurrences(exName, state.draft && state.draft.id);
+  return occ.length ? occ[0].sets : null;
 }
+/* Rohe Sätze vom letzten Mal (gleicher Tag bevorzugt, sonst irgendein Tag) – für Vorbelegung */
 function lastSessionRawSetsFor(dayType, exName){
-  const sessions = state.sessions.filter(s=>s.dayType===dayType).sort((a,b)=> new Date(b.date) - new Date(a.date));
-  const perArm = isPerArm(dayType, exName);
-  for(const s of sessions){
-    const ex = s.exercises.find(e=>e.name===exName);
-    if(ex && Array.isArray(ex.sets) && ex.sets.length){
-      const sets = [];
-      ex.sets.forEach(st=>{
-        if(perArm){
-          if(st.repsLeft !== undefined || st.repsRight !== undefined){
-            sets.push({weight: st.weight != null ? String(st.weight) : '', repsLeft: st.repsLeft != null ? String(st.repsLeft) : '', repsRight: st.repsRight != null ? String(st.repsRight) : ''});
-          }
-        } else {
-          if(st.reps !== undefined){
-            sets.push({weight: st.weight != null ? String(st.weight) : '', reps: st.reps != null ? String(st.reps) : ''});
-          }
-        }
-      });
-      if(sets.length) return sets;
+  const sorted = [...state.sessions].sort((a,b)=> new Date(b.date) - new Date(a.date));
+  const pick = (filterFn) => {
+    for(const s of sorted){
+      if(!filterFn(s)) continue;
+      const ex = (s.exercises||[]).find(e=>e.name===exName);
+      if(!ex || !Array.isArray(ex.sets)) continue;
+      const sets = ex.sets.filter(st => ['weight','reps','repsLeft','repsRight','min','km'].some(k => st[k] !== undefined && st[k] !== null && String(st[k]).trim() !== ''));
+      if(sets.length) return sets.map(st=>({...st}));
     }
-  }
-  return null;
+    return null;
+  };
+  return pick(s=>s.dayType===dayType) || pick(()=>true);
 }
-function suggestNextWeightFor(exName, lastSets){
+/* Baut die Sätze für eine neu hinzugefügte Übung: gleiche Anzahl wie letztes Mal,
+   Gewicht vorausgefüllt, Wiederholungen nur als graue Hinweis-Zahl. */
+function setsFromLast(dayType, name){
+  const raw = lastSessionRawSetsFor(dayType, name);
+  if(!raw || !raw.length) return [blankSet(dayType, name)];
+  return raw.map(st => hintSetFrom(dayType, name, st));
+}
+function hintSetFrom(dayType, name, st){
+  if(isCardio(dayType, name)){
+    return {min:'', km:'', minHint: st && st.min != null ? String(st.min) : '', kmHint: st && st.km != null ? String(st.km) : ''};
+  }
+  const w = st && st.weight != null ? String(st.weight) : '';
+  const lrBased = st && (st.repsLeft !== undefined || st.repsRight !== undefined);
+  if(isPerArm(dayType, name)){
+    return {weight:w, repsLeft:'', repsRight:'',
+      repsLeftHint: st ? String((lrBased ? st.repsLeft : st.reps) ?? '') : '',
+      repsRightHint: st ? String((lrBased ? st.repsRight : st.reps) ?? '') : ''};
+  }
+  let hint = '';
+  if(st){
+    if(lrBased){ const l = parseFloat(st.repsLeft), r = parseFloat(st.repsRight); const m = isNaN(l) ? r : isNaN(r) ? l : Math.min(l, r); hint = isNaN(m) ? '' : String(m); }
+    else hint = st.reps != null ? String(st.reps) : '';
+  }
+  return {weight:w, reps:'', repsHint:hint};
+}
+/* =========================================================
+   GEWICHTS-ALGORITHMUS (doppelte Progression)
+   - Arbeitsgewicht = schwerstes Gewicht der letzten Session
+   - Alle Sätze am Arbeitsgewicht erreichen das obere Wdh-Ziel -> Gewicht hoch
+   - Deutlich unter dem unteren Ziel, oder 2x in Folge darunter -> Gewicht runter
+   - Sonst: Gewicht halten und 1 Wdh mehr anpeilen
+   Wdh-Bereich + Steigerung stellst du im Profil ein.
+   ========================================================= */
+function suggestNextWeightFor(exName, lastSets, prevSets){
   if(!lastSets || !lastSets.length) return null;
-  const inc = getIncrement(exName);
-  const weightsSorted = lastSets.map(s=>s.weight).sort((a,b)=>a-b);
-  const mid = Math.floor(weightsSorted.length / 2);
-  const medianWeight = weightsSorted.length % 2 === 0
-    ? (weightsSorted[mid-1] + weightsSorted[mid]) / 2 : weightsSorted[mid];
-  const atMedian = lastSets.filter(s=> s.weight === medianWeight);
-  const minRepsAtMedian = Math.min(...atMedian.map(s=>s.reps));
-  const maxRepsAtMedian = Math.max(...atMedian.map(s=>s.reps));
-  const minRepsAll = Math.min(...lastSets.map(s=>s.reps));
-  if(minRepsAtMedian >= 12){ return { weight: medianWeight + inc, action: 'too_low', reason: `Median ${medianWeight} kg · alle Sätze ≥ 12 Wdh – +${inc} kg drauf` }; }
-  if(minRepsAll < 8){ return { weight: Math.max(0, medianWeight - inc), action: 'too_high', reason: `Mind. 1 Satz unter 8 Wdh (${minRepsAll}) – ${inc} kg runter` }; }
-  return { weight: medianWeight, action: 'fit', reason: `Median ${medianWeight} kg · ${minRepsAtMedian}–${maxRepsAtMedian} Wdh – halten` };
+  const {repMin, repMax} = getTrainSettings();
+  const topW = Math.max(...lastSets.map(s=>s.weight));
+  const atTop = lastSets.filter(s=>s.weight === topW);
+  const minTop = Math.min(...atTop.map(s=>s.reps));
+  const maxTop = Math.max(...atTop.map(s=>s.reps));
+  const inc = getIncrement(exName, topW);
+  const fmt = v => String(Math.round(v*10)/10).replace('.', ',');
+  if(minTop >= repMax){
+    return { weight: topW + inc, reps: repMin, action:'too_low',
+      reason:`Letztes Mal ${fmt(topW)} kg: alle Sätze ≥ ${repMax} Wdh → +${fmt(inc)} kg, Ziel ${repMin}+ Wdh` };
+  }
+  const prevTop = prevSets && prevSets.length ? Math.max(...prevSets.map(s=>s.weight)) : null;
+  const prevMin = prevTop === topW ? Math.min(...prevSets.filter(s=>s.weight===topW).map(s=>s.reps)) : null;
+  if(minTop <= repMin - 3 || (minTop < repMin && prevMin != null && prevMin < repMin)){
+    return { weight: Math.max(0, topW - inc), reps: repMin, action:'too_high',
+      reason: minTop <= repMin - 3
+        ? `Nur ${minTop} Wdh mit ${fmt(topW)} kg (Ziel ${repMin}–${repMax}) → −${fmt(inc)} kg`
+        : `2× in Folge unter ${repMin} Wdh mit ${fmt(topW)} kg → −${fmt(inc)} kg` };
+  }
+  if(minTop < repMin){
+    return { weight: topW, reps: repMin, action:'fit',
+      reason:`${fmt(topW)} kg nochmal: letztes Mal ${minTop} Wdh – heute ${repMin} schaffen` };
+  }
+  const target = Math.min(repMax, minTop + 1);
+  return { weight: topW, reps: target, action:'fit',
+    reason:`${fmt(topW)} kg halten (${minTop}–${maxTop} Wdh) → heute ${target} Wdh anpeilen. Ab ${repMax} Wdh in allen Sätzen geht's hoch.` };
+}
+function suggestionFor(dayType, exName){
+  if(isCardio(dayType, exName)) return null;
+  const occ = exerciseOccurrences(exName, state.draft && state.draft.id);
+  if(!occ.length) return null;
+  return suggestNextWeightFor(exName, occ[0].sets, occ[1] ? occ[1].sets : null);
+}
+function suggestHtml(sug){
+  if(!sug) return '';
+  const arrow = sug.action==='too_low' ? '↑' : sug.action==='too_high' ? '↓' : '=';
+  const col = sug.action==='fit' ? 'var(--green)' : sug.action==='too_high' ? 'var(--red)' : 'var(--orange)';
+  const w = String(Math.round(sug.weight*10)/10).replace('.', ',');
+  return `<span class="weight-suggest" style="color:${col};" title="${escapeHtml(sug.reason)}" data-sug-info="${escapeHtml(sug.reason)}">${arrow} ${w} kg × ${sug.reps}</span>`;
 }
 function currentDraftSets(draftEx, dayType){
   const perArm = isPerArm(dayType, draftEx.name);
@@ -795,16 +953,110 @@ async function extractPdf(file){
   if(!window.pdfjsLib) throw new Error('PDF-Bibliothek nicht geladen');
   const arrayBuffer = await file.arrayBuffer();
   const pdf = await pdfjsLib.getDocument({data: arrayBuffer}).promise;
-  let text = '';
+  let text = '', lineText = '';
   for(let i=1; i<=pdf.numPages; i++){
     const page = await pdf.getPage(i);
     const tc = await page.getTextContent();
     text += tc.items.map(it=>it.str).join(' ') + '\n';
+    /* Zweite Variante: nach Zeilen (y-Position) sortiert – so stehen Label und Wert nebeneinander */
+    const rows = [];
+    tc.items.forEach(it=>{
+      if(!it.str || !it.str.trim()) return;
+      const x = it.transform ? it.transform[4] : 0, y = it.transform ? it.transform[5] : 0;
+      let row = rows.find(r=>Math.abs(r.y - y) < 3.5);
+      if(!row){ row = {y, items:[]}; rows.push(row); }
+      row.items.push({x, s:it.str});
+    });
+    rows.sort((a,b)=>b.y - a.y);
+    lineText += rows.map(r=>r.items.sort((a,b)=>a.x-b.x).map(i=>i.s).join(' ')).join('\n') + '\n';
   }
   console.log('=== PDF TEXT ===\n', text);
-  return parseVicoachText(text);
+  const result = parseVicoachText(text, lineText);
+  state.pdfRawText = lineText;
+  return result;
 }
-function parseVicoachText(raw){
+/* Robuste Suche: ALLE Vorkommen eines Labels prüfen, Zahl mit passender Einheit in der Nähe nehmen */
+function findNearLabel(text, labels, unitRe, lo, hi){
+  const NUMRE = '(\\d{1,3}(?:[.,]\\d{1,2})?)';
+  const lower = text.toLowerCase();
+  let best = null;
+  labels.forEach((label, li)=>{
+    const kw = label.toLowerCase();
+    let idx = lower.indexOf(kw);
+    while(idx >= 0){
+      const after = text.substr(idx + kw.length, 70);
+      const before = text.substr(Math.max(0, idx - 45), Math.min(idx, 45));
+      const ra = new RegExp(NUMRE + '\\s*' + unitRe, 'i');
+      const ma = after.match(ra);
+      const cand = [];
+      if(ma) cand.push({v: parseFloat(ma[1].replace(',','.')), dist: ma.index, li});
+      const rb = new RegExp(NUMRE + '\\s*' + unitRe, 'gi');
+      let mb, lastB = null;
+      while((mb = rb.exec(before))) lastB = mb;
+      if(lastB) cand.push({v: parseFloat(lastB[1].replace(',','.')), dist: before.length - lastB.index + 5, li});
+      cand.forEach(c=>{
+        if(isNaN(c.v) || c.v < lo || c.v > hi) return;
+        const score = c.dist + c.li * 25;
+        if(!best || score < best.score) best = {v:c.v, score};
+      });
+      idx = lower.indexOf(kw, idx + kw.length);
+    }
+  });
+  return best ? best.v : null;
+}
+function scanFallbacks(result, rawText){
+  const t = rawText.replace(/[ \t]+/g,' ').replace(/(\d)\s*([.,])\s*(\d)/g,'$1$2$3');
+  const KG = '(?:kg|KG)\\b';
+  if(result.weight == null){
+    let w = findNearLabel(t, ['Körpergewicht','Gesamtübersicht','Gewicht','Weight'], KG, 30, 250);
+    if(w == null){
+      /* letzter Ausweg: Gewicht ist der größte kg-Wert im Bericht */
+      const all = [...t.matchAll(/(\d{2,3}(?:[.,]\d)?)\s*kg\b/gi)].map(m=>parseFloat(m[1].replace(',','.'))).filter(v=>v>=35 && v<=250);
+      if(all.length) w = Math.max(...all);
+    }
+    if(w != null) result.weight = w;
+  }
+  if(result.muscle == null){
+    let m = findNearLabel(t, ['Muskelmasse','Skelettmuskelmasse','Muskulatur','Muskeln','Muscle'], KG, 10, 90);
+    if(m == null && result.muscleProtein != null && result.muscleWater != null) m = Math.round((result.muscleProtein + result.muscleWater)*10)/10;
+    if(m == null){
+      const seg = ['muscleTorso','muscleArmR','muscleArmL','muscleLegR','muscleLegL'].map(k=>result[k]);
+      if(seg.every(v=>typeof v==='number')) m = Math.round(seg.reduce((a,b)=>a+b,0)*10)/10;
+    }
+    if(m != null && (result.weight == null || m < result.weight)) result.muscle = m;
+  }
+  if(result.hr == null){
+    const HR = '(?:bpm|BPM|1\\s*/\\s*min|/\\s*min|Schl[äa]ge)';
+    let h = findNearLabel(t, ['Ruhe-Herzfrequenz','Ruheherzfrequenz','Herzfrequenz','Ruhepuls','Puls','Heart rate','HF'], HR, 30, 160);
+    if(h == null){ const mm = t.match(/(\d{2,3})\s*(?:bpm|1\s*\/\s*min)/i); if(mm){ const v = +mm[1]; if(v>=30 && v<=160) h = v; } }
+    if(h != null) result.hr = h;
+  }
+  if(result.fat == null){ const f = findNearLabel(t, ['Fettmasse','Körperfett','Fett'], KG, 1, 100); if(f != null) result.fat = f; }
+  if(result.water == null){ const wa = findNearLabel(t, ['Körperwasser','Gesamtwasser','Wasser'], '(?:kg|l|L)\\b', 15, 120); if(wa != null) result.water = wa; }
+  if(result.hrv == null){ const v = findNearLabel(t, ['HRV','Herzratenvariabilität','Herzfrequenzvariabilität'], 'ms\\b', 3, 300); if(v != null) result.hrv = v; }
+  if(result.oxygen == null){ const v = findNearLabel(t, ['SpO2','SpO₂','Sauerstoffsättigung','Sauerstoff'], '%', 70, 100); if(v != null) result.oxygen = v; }
+  return result;
+}
+function parseVicoachText(raw, lineText){
+  const r1 = parseVicoachTextInner(raw);
+  const exact = r1._exact || new Set();
+  /* Werte, die nur "unscharf" gefunden wurden, nochmal mit der einheitensicheren Suche prüfen */
+  const fuzzyKeys = ['weight','muscle','hr','fat','water','hrv','oxygen'].filter(k=>!exact.has(k));
+  const fuzzy = {};
+  fuzzyKeys.forEach(k=>{ fuzzy[k] = r1[k]; delete r1[k]; });
+  if(lineText){
+    const r2 = parseVicoachTextInner(lineText);
+    (r2._exact || new Set()).forEach(k=>{ if(r1[k] == null) r1[k] = r2[k]; });
+    scanFallbacks(r1, lineText);
+  }
+  scanFallbacks(r1, raw);
+  fuzzyKeys.forEach(k=>{ if(r1[k] == null && fuzzy[k] != null) r1[k] = fuzzy[k]; });
+  if(r1.water == null && r1.waterIntra != null && r1.waterExtra != null) r1.water = Math.round((r1.waterIntra + r1.waterExtra) * 10) / 10;
+  delete r1._exact;
+  console.log('=== PDF PARSED (final) ===', r1);
+  return r1;
+}
+function parseVicoachTextInner(raw){
   const t = raw.replace(/\s+/g,' ');
   const result = {date: new Date().toISOString().slice(0,10)};
   const numOf = (str) => { if(!str) return null; const n = parseFloat(String(str).replace(',','.')); return isNaN(n) ? null : n; };
@@ -944,7 +1196,9 @@ function parseVicoachText(raw){
     return n;
   };
   const NUM = '(\\d+(?:[.,]\\d+)?)';
-  const setIf = (key, val) => { if(val != null) result[key] = val; };
+  const exactKeys = new Set();
+  result._exact = exactKeys;
+  const setIf = (key, val) => { if(val != null){ result[key] = val; exactKeys.add(key); } };
   setIf('weight',        grab(new RegExp('Gesamt[uü]bersicht\\s+' + NUM + '\\s*kg','i'), 30, 250));
   setIf('water',         grab(new RegExp('\\bWasser\\s+' + NUM + '\\s*kg\\s+Intrazellul','i'), 15, 120));
   setIf('muscle',        grab(new RegExp('\\bMuskelmasse\\s+' + NUM + '\\s*kg\\s+Muskelprotein','i'), 10, 90));
@@ -1064,9 +1318,9 @@ let state = {
   bodyScans: loadBodyScans(), scanForm:{}, scanEditIndex:null,
   exerciseName:null, pdfParsing:false, pdfError:null,
   infoModal:null,
-  scanTab: 'verlauf',
+  scanTab: 'uebersicht', scanFromPdf: false, pdfRawText: null, archiveOpen: false,
   historyTab: 'training',
-  profileExpanded: {personal:false, weight:false},
+  profileExpanded: {body:true, training:false, sync:false, backup:false},
   exerciseChartMode: 'max',
   adoptDayKey: null,
 };
@@ -1085,7 +1339,29 @@ window.addEventListener('popstate', (ev)=>{
 });
 const DRAFT_KEY = 'trainingslog-draft-v1';
 function updateScorePreview(){ const el = document.getElementById('scorePreview'); if(el && state.draft) el.innerHTML = scoreCardHtml(state.draft, 'TAGES-SCORE (VORSCHAU)'); }
-function persistDraft(){ try{ if(state.draft) localStorage.setItem(DRAFT_KEY, JSON.stringify(state.draft)); else localStorage.removeItem(DRAFT_KEY); }catch(e){} }
+function persistDraft(keepTs){ try{ if(state.draft){ if(!keepTs || !state.draft.updatedAt) state.draft.updatedAt = Date.now(); localStorage.setItem(DRAFT_KEY, JSON.stringify(state.draft)); } else localStorage.removeItem(DRAFT_KEY); }catch(e){} }
+function draftHasContent(d){
+  return !!(d && Array.isArray(d.exercises) && d.exercises.length > 0);
+}
+/* Offene Session: in den letzten 16 h bearbeitet (egal welches Datum eingestellt ist) */
+function draftIsFresh(d){
+  if(!draftHasContent(d)) return false;
+  if(d.updatedAt) return (Date.now() - d.updatedAt) < 16*3600*1000;
+  return isDraftFromToday(d);
+}
+function cleanSessionForSave(draft){
+  const s = JSON.parse(JSON.stringify(draft));
+  delete s.updatedAt;
+  s.exercises = (s.exercises||[]).map(ex=>{
+    const sets = (ex.sets||[]).filter(st=>{
+      if(isCardioSet(st)) return String(st.min??'').trim() !== '' || String(st.km??'').trim() !== '';
+      if(st.repsLeft !== undefined || st.repsRight !== undefined) return String(st.repsLeft??'').trim() !== '' || String(st.repsRight??'').trim() !== '';
+      return String(st.reps??'').trim() !== '';
+    }).map(st=>{ const o = {...st}; delete o.repsHint; delete o.repsLeftHint; delete o.repsRightHint; delete o.minHint; delete o.kmHint; return o; });
+    return {...ex, sets};
+  }).filter(ex=>ex.sets.length);
+  return s;
+}
 function restoreDraft(){ try{ const raw = localStorage.getItem(DRAFT_KEY); if(raw){ state.draft = JSON.parse(raw); if(state.draft.energyZucker === undefined) state.draft.energyZucker = true; } }catch(e){} }
 function newDraft(key){ return {id:uid(),date:toNoonIso(new Date()),dayType:key,preWorkout:false,preWorkoutCaffeine:true,energy:false,energyZucker:true,mood:null,energyLevel:50,food:'',exercises:[]}; }
 
@@ -1719,10 +1995,100 @@ function renderBioageCard(scans){
   </div>`;
 }
 
+/* ================= SCAN ÜBERSICHT (neu) ================= */
+function fmtNum(v, dec){ return v == null || !isFinite(v) ? '—' : Number(v).toFixed(dec).replace('.', ','); }
+function scanMetricDefs(){
+  const female = state.profile && state.profile.gender === 'w';
+  return [
+    {key:'weight', label:'GEWICHT', unit:'kg', dec:1, get:s=>s.weight, goodUp:null, tab:'koerper', color:'var(--text)'},
+    {key:'muscle', label:'MUSKELMASSE', unit:'kg', dec:1, get:s=>s.muscle, goodUp:true, tab:'koerper', color:'var(--lime)'},
+    {key:'fatPct', label:'KÖRPERFETT', unit:'%', dec:1, get:s=>(s.fat!=null&&s.weight)?s.fat/s.weight*100:null, goodUp:false, tab:'koerper', color:'var(--gold)',
+      norm: female ? {min:18,max:28} : {min:10,max:20},
+      txt:(v,ok,lo)=> ok ? 'Im gesunden Bereich.' : lo ? 'Sehr niedrig – auf genug Energie achten.' : 'Etwas über dem Ideal – Training & Ernährung senken es.'},
+    {key:'waterPct', label:'KÖRPERWASSER', unit:'%', dec:1, get:s=>(s.water!=null&&s.weight)?s.water/s.weight*100:null, goodUp:true, tab:'wasser', color:'var(--sky)', norm:NORM_RANGES.waterPct,
+      txt:(v,ok,lo)=> ok ? 'Gut hydriert.' : lo ? 'Eher wenig Wasser – mehr trinken.' : 'Viel Wasser – meist kein Problem.'},
+    {key:'hr', label:'RUHEPULS', unit:'bpm', dec:0, get:s=>s.hr, goodUp:false, tab:'gesundheit', color:'var(--pink)', norm:NORM_RANGES.hr,
+      txt:(v,ok,lo)=> ok ? 'Normaler Ruhepuls. Je niedriger, desto fitter.' : lo ? 'Sehr niedrig – bei Sportlern oft normal.' : 'Höher als ideal – Erholung, Schlaf, Ausdauer helfen.'},
+    {key:'hrv', label:'HRV', unit:'ms', dec:0, get:s=>s.hrv, goodUp:true, tab:'gesundheit', color:'var(--purple)', norm:NORM_RANGES.hrv,
+      txt:(v,ok,lo)=> ok ? 'Gut erholt – normales Training passt.' : lo ? 'Weniger erholt – eher lockerer trainieren.' : 'Sehr hoch – sehr gut erholt.'},
+    {key:'visceral', label:'BAUCHFETT (VISZ.)', unit:'kg', dec:1, get:s=>s.visceral, goodUp:false, tab:'koerper', color:'var(--orange)', norm:NORM_RANGES.visceral,
+      txt:(v,ok)=> ok ? 'Wenig Fett um die Organe – gut.' : 'Etwas viel Fett um die Organe – Training & Ernährung senken es.'},
+    {key:'cellFit', label:'ZELLFITNESS', unit:'°', dec:1, get:s=>s.cellFit, goodUp:true, tab:'gesundheit', color:'var(--green)', norm:NORM_RANGES.cellFit,
+      txt:(v,ok,lo)=> ok ? 'Zellen gut versorgt.' : lo ? 'Zellen schwächer versorgt – Schlaf, Essen, Trinken.' : 'Sehr gut versorgt.'},
+    {key:'oxygen', label:'SAUERSTOFF', unit:'%', dec:0, get:s=>s.oxygen, goodUp:true, tab:'gesundheit', color:'var(--teal)', norm:NORM_RANGES.oxygen,
+      txt:(v,ok)=> ok ? 'Blut transportiert genug Sauerstoff.' : 'Niedriger als normal – bei Dauer ärztlich abklären.'},
+    {key:'bioage', label:'BIO-ALTER', unit:'J.', dec:0, get:s=>s.bioage, goodUp:false, tab:'gesundheit', color:'var(--lime)'},
+  ];
+}
+function renderScanOverview(scans){
+  const last = scans[scans.length-1];
+  const prev = scans.length > 1 ? scans[scans.length-2] : null;
+  const first = scans[0];
+  const days = Math.round((Date.now() - new Date(last.date).getTime()) / 86400000);
+  const defs = scanMetricDefs();
+  const tiles = defs.filter(m=>m.get(last) != null).map(m=>{
+    const v = m.get(last), pv = prev ? m.get(prev) : null;
+    let dHtml = '';
+    if(pv != null){
+      const d = v - pv;
+      if(Math.abs(d) < Math.pow(10,-m.dec)/2) dHtml = `<span class="delta-badge neutral">±0</span>`;
+      else {
+        const good = m.goodUp == null ? null : (m.goodUp ? d > 0 : d < 0);
+        dHtml = `<span class="delta-badge ${good==null?'neutral':good?'up':'down'}">${d>0?'+':''}${fmtNum(d, m.dec)}</span>`;
+      }
+    }
+    let dot = '';
+    if(m.norm){ const ok = v >= m.norm.min && v <= m.norm.max; dot = `<span class="dot" title="${ok?'im Normbereich':'außerhalb Norm'}" style="background:${ok?'var(--green)':'var(--orange)'}"></span>`; }
+    return `<button class="tile" data-scan-tab="${m.tab}">
+      <div class="t-lbl">${dot}${m.label}</div>
+      <div class="t-val" style="color:${m.color};">${fmtNum(v, m.dec)}<small>${m.unit}</small></div>
+      <div class="t-foot">${dHtml || '<span class="t-sub">erste Messung</span>'}${sparklineHtml(scans, m.get, m.color)}</div>
+    </button>`;
+  }).join('');
+  const checks = defs.filter(m=>m.norm && m.txt && m.get(last) != null).map(m=>{
+    const v = m.get(last); const ok = v >= m.norm.min && v <= m.norm.max; const lo = v < m.norm.min;
+    return {m, v, ok, lo};
+  });
+  const okCount = checks.filter(c=>c.ok).length;
+  const checkHtml = checks.length ? `<div class="frame" style="--accent:${okCount===checks.length?'var(--green)':'var(--orange)'};padding:1rem;margin-bottom:.8rem;">
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:.4rem;">
+        <div class="eyebrow mono">GESUNDHEITS-CHECK</div>
+        <div class="mono" style="font-size:.8rem;color:${okCount===checks.length?'var(--green)':'var(--orange)'};">${okCount}/${checks.length} IM GRÜNEN</div>
+      </div>
+      ${checks.sort((a,b)=>(a.ok?1:0)-(b.ok?1:0)).map(c=>`<div class="check-row">
+        <span class="dot" style="background:${c.ok?'var(--green)':'var(--orange)'};"></span>
+        <div class="c-main"><div class="c-name">${c.m.label.charAt(0)+c.m.label.slice(1).toLowerCase()}</div><div class="c-txt">${c.m.txt(c.v, c.ok, c.lo)} <span style="color:var(--text-faint);">Norm ${fmtNum(c.m.norm.min, c.m.dec)}–${fmtNum(c.m.norm.max, c.m.dec)} ${c.m.unit}</span></div></div>
+        <div class="c-val" style="color:${c.ok?'var(--text)':'var(--orange)'};">${fmtNum(c.v, c.m.dec)} ${c.m.unit}</div>
+      </div>`).join('')}
+    </div>` : '';
+  let summary = '';
+  if(prev && last.muscle != null && prev.muscle != null && last.fat != null && prev.fat != null){
+    const dm = last.muscle - prev.muscle, df = last.fat - prev.fat;
+    const txt = dm > 0.05 && df < -0.05 ? 'Top: mehr Muskeln UND weniger Fett als beim letzten Mal.'
+      : dm > 0.05 ? 'Mehr Muskeln als beim letzten Mal.' + (df > 0.05 ? ' Fett ist aber auch leicht gestiegen.' : '')
+      : df < -0.05 ? 'Weniger Fett als beim letzten Mal.' + (dm < -0.05 ? ' Muskeln sind leicht gesunken – genug Eiweiß essen.' : '')
+      : dm < -0.05 ? 'Muskelmasse leicht gesunken – auf Eiweiß & Training achten.' : 'Körper ist stabil geblieben.';
+    summary = `<div class="mono" style="font-size:.72rem;color:var(--text-dim);line-height:1.55;margin-bottom:.9rem;padding:.7rem .9rem;border-left:2px solid var(--lime);background:rgba(24,24,27,.6);">${txt}<br><span style="color:var(--text-faint);font-size:.6rem;">Muskeln ${dm>=0?'+':''}${fmtNum(dm,1)} kg · Fett ${df>=0?'+':''}${fmtNum(df,1)} kg seit ${new Date(prev.date).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})}</span></div>`;
+  }
+  return `
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:.6rem;">
+      <div class="eyebrow mono">LETZTE MESSUNG</div>
+      <div class="mono" style="font-size:.65rem;color:var(--text-mute);">${new Date(last.date).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'})} · ${days<=0?'heute':days===1?'gestern':'vor '+days+' Tagen'}</div>
+    </div>
+    ${summary}
+    <div class="tile-grid">${tiles}</div>
+    <div class="mono" style="font-size:.55rem;color:var(--text-faint);margin:-.3rem 0 1rem;line-height:1.5;">Kleine Zahl = Veränderung zum letzten Scan (grün = gut, rot = schlecht). Punkt = Normbereich. Antippen für Details.</div>
+    ${checkHtml}
+    ${scans.length > 1 ? `<div class="mono" style="font-size:.6rem;color:var(--text-faint);margin-bottom:.8rem;">Seit der ersten Messung (${new Date(first.date).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'2-digit'})}): Gewicht ${first.weight!=null&&last.weight!=null?((last.weight-first.weight>=0?'+':'')+fmtNum(last.weight-first.weight,1)+' kg'):'—'} · Muskeln ${first.muscle!=null&&last.muscle!=null?((last.muscle-first.muscle>=0?'+':'')+fmtNum(last.muscle-first.muscle,1)+' kg'):'—'} · Fett ${first.fat!=null&&last.fat!=null?((last.fat-first.fat>=0?'+':'')+fmtNum(last.fat-first.fat,1)+' kg'):'—'}</div>` : ''}
+    <button class="btn-outline mono" data-scan-action="list" style="font-size:.7rem;">${ICON.history} ALLE ${scans.length} MESSUNG${scans.length===1?'':'EN'} · BEARBEITEN / LÖSCHEN</button>
+  `;
+}
+
 /* ================= SCAN HAUPTRENDER ================= */
 function renderScan(){
   const scans = state.bodyScans;
-  const tab = state.scanTab || 'verlauf';
+  const tab = state.scanTab || 'uebersicht';
   if(scans.length === 0){
     return `
       <div class="eyebrow mono">BODY · VICOACH MESCAN</div>
@@ -1747,7 +2113,9 @@ function renderScan(){
   ];
   const tabBtn = (key, label, accent, summary) => `<button class="chip ${tab===key?'active':''}" style="--accent:${accent};flex-direction:column;gap:.15rem;padding:.5rem .4rem;" data-scan-tab="${key}"><span style="font-size:.66rem;letter-spacing:.1em;">${label}</span><span style="font-size:.52rem;opacity:.8;font-family:var(--font-mono);">${summary||''}</span></button>`;
   let content = '';
-  if(tab === 'verlauf'){
+  if(tab === 'uebersicht'){
+    content = renderScanOverview(scans);
+  } else if(tab === 'verlauf'){
     content = `
       ${renderChangeBlock(scans)}
       ${scans.length > 1 ? `<button class="btn-outline mono" data-scan-action="list" style="margin-top:.6rem;font-size:.7rem;">ALLE ${scans.length} MESSUNGEN ANSEHEN</button>` : ''}
@@ -1792,11 +2160,12 @@ function renderScan(){
     </div>
     ${state.pdfError?`<div class="mono" style="color:var(--red);font-size:.7rem;margin-bottom:1rem;">${state.pdfError}</div>`:''}
 
-    <div class="chip-row" style="margin-bottom:1rem;gap:.4rem;">
-      ${tabBtn('verlauf','VERLAUF','var(--lime)', scans.length+' Mess.')}
+    <div class="scan-tabs">
+      ${tabBtn('uebersicht','ÜBERSICHT','var(--lime)', 'Alles kurz')}
       ${tabBtn('koerper','KÖRPER','var(--lime)', musPct!=null?musPct.toFixed(0)+'% Muskel':'')}
       ${tabBtn('wasser','WASSER','var(--sky)', waterPct!=null?waterPct.toFixed(0)+'%':'')}
       ${tabBtn('gesundheit','GESUNDHEIT','var(--pink)', groupScoreBadge(scans, healthChecks).replace(/<[^>]+>/g,'').trim() || '')}
+      ${tabBtn('verlauf','VERLAUF','var(--text-dim)', scans.length+' Mess.')}
     </div>
     <div>${content}</div>
   `;
@@ -1804,12 +2173,21 @@ function renderScan(){
 function renderScanForm(){
   const f = state.scanForm;
   const isEdit = state.scanEditIndex != null;
-  const field = (label, key, placeholder, unit) => `<div class="eyebrow mono" style="margin:1rem 0 .4rem;">${label}</div><input class="set-input mono" type="number" step="0.1" data-scan-field="${key}" value="${f[key]??''}" placeholder="${placeholder}" />${unit?`<div class="mono" style="font-size:.55rem;color:var(--text-faint);margin-top:.25rem;">${unit}</div>`:''}`;
+  const fromPdf = !!state.scanFromPdf;
+  const KEY_FIELDS = ['weight','muscle','fat','visceral','cellFit','hrv','oxygen','hr','bioage'];
+  const missingKeys = fromPdf ? KEY_FIELDS.filter(k => f[k] == null || f[k] === '') : [];
+  const field = (label, key, placeholder, unit) => { const miss = missingKeys.includes(key); return `<div class="eyebrow mono" style="margin:1rem 0 .4rem;${miss?'color:var(--orange);':''}">${label}</div><input class="set-input mono ${miss?'input-missing':''}" type="number" step="0.1" inputmode="decimal" data-scan-field="${key}" value="${f[key]??''}" placeholder="${placeholder}" />${miss?`<div class="missing-hint">NICHT IM PDF GEFUNDEN – BITTE ABTIPPEN</div>`:''}${unit?`<div class="mono" style="font-size:.55rem;color:var(--text-faint);margin-top:.25rem;">${unit}</div>`:''}`; };
+  const pdfNote = fromPdf ? `<div class="frame" style="--accent:${missingKeys.length?'var(--orange)':'var(--green)'};padding:.8rem 1rem;margin-bottom:1rem;"><span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <div class="mono" style="font-size:.7rem;color:${missingKeys.length?'var(--orange)':'var(--green)'};">${missingKeys.length ? `${KEY_FIELDS.length - missingKeys.length}/${KEY_FIELDS.length} Hauptwerte erkannt – ${missingKeys.length} fehlen (orange markiert)` : `Alle ${KEY_FIELDS.length} Hauptwerte erkannt ✓`}</div>
+      <div class="mono" style="font-size:.58rem;color:var(--text-faint);margin-top:.3rem;">Bitte kurz mit dem PDF vergleichen, bevor du speicherst.</div>
+      ${state.pdfRawText ? `<details style="margin-top:.5rem;"><summary class="mono" style="font-size:.6rem;color:var(--text-mute);cursor:pointer;">AUSGELESENEN PDF-TEXT ANZEIGEN</summary><textarea readonly class="set-input mono" style="width:100%;height:10rem;font-size:.58rem;margin-top:.4rem;">${escapeHtml(state.pdfRawText)}</textarea><div class="mono" style="font-size:.55rem;color:var(--text-faint);margin-top:.3rem;">Wenn Werte fehlen: diesen Text kopieren und schicken – dann kann der Import genau angepasst werden.</div></details>` : ''}
+    </div>` : '';
   return `
     <button class="back" data-back="scan">${ICON.chevronLeft} Abbrechen</button>
     <div class="eyebrow mono">${isEdit?'MESSUNG BEARBEITEN':'NEUE MESSUNG'}</div>
     <div class="h1 display" style="margin-bottom:.5rem;">WERTE EINTRAGEN</div>
-    <div class="mono" style="font-size:.7rem;color:var(--text-mute);margin-bottom:1.5rem;line-height:1.5;">Tipp die Werte aus deiner vicoach-App ab. Leere Felder werden übersprungen.</div>
+    <div class="mono" style="font-size:.7rem;color:var(--text-mute);margin-bottom:1rem;line-height:1.5;">${fromPdf?'Aus dem PDF ausgelesen.':'Tipp die Werte aus deiner vicoach-App ab.'} Leere Felder werden übersprungen.</div>
+    ${pdfNote}
     <div class="eyebrow mono" style="margin-bottom:.4rem;">DATUM</div>
     <input class="set-input mono" type="date" data-scan-field="date" value="${f.date || new Date().toISOString().slice(0,10)}" />
     <div class="eyebrow mono" style="margin:1.5rem 0 .5rem;color:var(--lime);">BASIS</div>
@@ -1943,6 +2321,7 @@ function renderExerciseDetail(){
 }
 
 /* ================= HOME (mit TRAINING/TESTS) ================= */
+function newMark(x, y){ return `<text x="${x.toFixed(1)}" y="${Math.max(9,y).toFixed(1)}" fill="var(--gold)" font-size="10" text-anchor="middle" style="pointer-events:none;">★</text>`; }
 function chartYAxis(rangeMin, rangeMax, scaleY, padL, w, padR){
   const step = (rangeMax - rangeMin) > 40 ? 10 : 5;
   let ticks = [];
@@ -1964,7 +2343,7 @@ function renderScoreChart(onlyTest){
   const points = chronological.map(s=>{
     const sc = computeScore(s);
     const day = DAYS[s.dayType];
-    return { y: Math.max(0, Math.min(110, sc.overall ?? 0)), accent: day ? day.accent : 'var(--lime)', id: s.id };
+    return { y: Math.max(0, Math.min(110, sc.overall ?? 0)), accent: day ? day.accent : 'var(--lime)', id: s.id, isNew: !!(sc.newExercises && sc.newExercises.length) };
   });
   const ys = points.map(p=>p.y);
   const dataMin = Math.min(...ys); const dataMax = Math.max(...ys);
@@ -1981,7 +2360,7 @@ function renderScoreChart(onlyTest){
   const stepX = points.length>1 ? (w - padL - padR) / (points.length-1) : 0;
   const scaleY = v => h - padB - ((v - rangeMin) / (rangeMax - rangeMin)) * (h - padT - padB);
   const pathD = points.map((p,i)=> `${i===0?'M':'L'} ${(padL+i*stepX).toFixed(1)} ${scaleY(p.y).toFixed(1)}`).join(' ');
-  const dots = points.map((p,i)=>`<circle cx="${(padL+i*stepX).toFixed(1)}" cy="${scaleY(p.y).toFixed(1)}" r="6" fill="${p.accent}" stroke="#000" stroke-width="1.5" style="cursor:pointer;" data-chart-point="${p.id}"></circle><circle cx="${(padL+i*stepX).toFixed(1)}" cy="${scaleY(p.y).toFixed(1)}" r="16" fill="transparent" style="cursor:pointer;" data-chart-point="${p.id}"></circle>`).join('');
+  const dots = points.map((p,i)=>`<circle cx="${(padL+i*stepX).toFixed(1)}" cy="${scaleY(p.y).toFixed(1)}" r="6" fill="${p.accent}" stroke="${p.isNew?'var(--gold)':'#000'}" stroke-width="${p.isNew?2.5:1.5}" style="cursor:pointer;" data-chart-point="${p.id}"></circle>${p.isNew?newMark(padL+i*stepX, scaleY(p.y)-11):''}<circle cx="${(padL+i*stepX).toFixed(1)}" cy="${scaleY(p.y).toFixed(1)}" r="16" fill="transparent" style="cursor:pointer;" data-chart-point="${p.id}"></circle>`).join('');
   const avgY = ys.reduce((a,b)=>a+b,0)/ys.length;
   return `
     <div class="eyebrow mono" style="margin:1.5rem 0 .5rem;">GESAMT-VERLAUF (${points.length} SESSIONS)</div>
@@ -1991,7 +2370,7 @@ function renderScoreChart(onlyTest){
         ${chartYAxis(rangeMin, rangeMax, scaleY, padL, w, padR)}
         <path d="${pathD}" fill="none" stroke="var(--lime)" stroke-width="2.2"/>${dots}
       </svg>
-      <div class="mono" style="font-size:.6rem;color:var(--text-mute);text-align:center;margin-top:.5rem;">Gesamt-Ø ${Math.round(avgY)}%</div>
+      <div class="mono" style="font-size:.6rem;color:var(--text-mute);text-align:center;margin-top:.5rem;">Gesamt-Ø ${Math.round(avgY)}%${points.some(p=>p.isNew)?' · <span style="color:var(--gold)">★ = neue Übung dabei</span>':''}</div>
     </div>`;
 }
 function renderDayScoreChart(dayKey, dayLabel, dayAccent){
@@ -2002,7 +2381,7 @@ function renderDayScoreChart(dayKey, dayLabel, dayAccent){
     const tier = sc.overall != null ? getTier(Math.min(sc.overall,100)) : null;
     return `<div class="eyebrow mono" style="margin:1.2rem 0 .5rem;color:${dayAccent};">${dayLabel} · 1 SESSION</div><div class="frame" style="--accent:${dayAccent};padding:1rem;"><span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span><div style="text-align:center;"><div class="mono" style="font-size:1.8rem;color:${tier?tier.color:'var(--text)'};">${sc.overall!=null?sc.overall+'%':'–'}</div><div class="mono" style="font-size:.6rem;color:var(--text-faint);margin-top:.3rem;">${fmtDate(sessions[0].date)}</div></div></div>`;
   }
-  const points = sessions.map(s=>{ const sc = computeScore(s); return { y: Math.max(0, Math.min(110, sc.overall ?? 0)), id: s.id }; });
+  const points = sessions.map(s=>{ const sc = computeScore(s); return { y: Math.max(0, Math.min(110, sc.overall ?? 0)), id: s.id, isNew: !!(sc.newExercises && sc.newExercises.length) }; });
   const ys = points.map(p=>p.y);
   const dataMin = Math.min(...ys); const dataMax = Math.max(...ys);
   const mid = (dataMin + dataMax) / 2;
@@ -2018,7 +2397,7 @@ function renderDayScoreChart(dayKey, dayLabel, dayAccent){
   const stepX = points.length>1 ? (w - padL - padR) / (points.length-1) : 0;
   const scaleY = v => h - padB - ((v - rangeMin) / (rangeMax - rangeMin)) * (h - padT - padB);
   const pathD = points.map((p,i)=> `${i===0?'M':'L'} ${(padL+i*stepX).toFixed(1)} ${scaleY(p.y).toFixed(1)}`).join(' ');
-  const dots = points.map((p,i)=>`<circle cx="${(padL+i*stepX).toFixed(1)}" cy="${scaleY(p.y).toFixed(1)}" r="5" fill="${dayAccent}" stroke="#000" stroke-width="1.5" style="cursor:pointer;" data-chart-point="${p.id}"></circle><circle cx="${(padL+i*stepX).toFixed(1)}" cy="${scaleY(p.y).toFixed(1)}" r="14" fill="transparent" style="cursor:pointer;" data-chart-point="${p.id}"></circle>`).join('');
+  const dots = points.map((p,i)=>`<circle cx="${(padL+i*stepX).toFixed(1)}" cy="${scaleY(p.y).toFixed(1)}" r="5" fill="${dayAccent}" stroke="${p.isNew?'var(--gold)':'#000'}" stroke-width="${p.isNew?2.5:1.5}" style="cursor:pointer;" data-chart-point="${p.id}"></circle>${p.isNew?newMark(padL+i*stepX, scaleY(p.y)-10):''}<circle cx="${(padL+i*stepX).toFixed(1)}" cy="${scaleY(p.y).toFixed(1)}" r="14" fill="transparent" style="cursor:pointer;" data-chart-point="${p.id}"></circle>`).join('');
   const avgY = ys.reduce((a,b)=>a+b,0)/ys.length;
   return `
     <div class="eyebrow mono" style="margin:1.2rem 0 .5rem;color:${dayAccent};">${dayLabel} · ${points.length} SESSIONS · Ø ${Math.round(avgY)}%</div>
@@ -2037,7 +2416,26 @@ function renderHome(){
   const daysArr = Object.values(DAYS);
   const trainingDays = daysArr.filter(d => !isTestDay(d));
   const testDays = daysArr.filter(d => isTestDay(d));
-  const visibleDays = tab === 'tests' ? testDays : trainingDays;
+  const activeTrainingDays = trainingDays.filter(d => !d.archived);
+  const archivedDays = daysArr.filter(d => d.archived);
+  const visibleDays = (tab === 'tests' ? testDays : trainingDays).filter(d => !d.archived);
+  const weekGoal = getTrainSettings().weekGoal;
+  const dr = state.draft;
+  const drDay = dr ? DAYS[dr.dayType] : null;
+  const resumeBanner = draftHasContent(dr) ? `<button class="resume-banner" data-resume-session="1" style="${drDay?`border-color:${drDay.accent};background:color-mix(in srgb,${drDay.accent} 10%,transparent);`:''}">
+      <div><div class="eyebrow mono" style="color:${drDay?drDay.accent:'var(--lime)'};"><span class="pulse"></span> OFFENE SESSION</div>
+      <div style="font-size:.9rem;margin-top:.25rem;">${drDay?drDay.label:'Training'} · ${dr.exercises.length} Übung${dr.exercises.length===1?'':'en'}</div></div>
+      <span class="go" style="${drDay?`color:${drDay.accent};`:''}">WEITER ›</span></button>` : '';
+  const archiveBlock = archivedDays.length ? `
+    <div class="profile-section" style="margin-top:1.5rem;">
+      <div class="profile-section-header" data-toggle-archive="1">
+        <div style="display:flex;align-items:center;gap:.5rem;"><span class="scan-group-toggle ${state.archiveOpen?'open':''}">▶</span><span class="eyebrow mono">ALTE TRAININGSPLÄNE</span></div>
+        <span class="mono" style="font-size:.7rem;color:var(--text-mute);">${archivedDays.length}</span>
+      </div>
+      <div class="profile-section-content ${state.archiveOpen?'':'collapsed'}">
+        ${archivedDays.map(d=>{ const n = state.sessions.filter(s=>s.dayType===d.key).length; return `<div class="archive-row"><div><div class="mono" style="font-size:.6rem;color:${d.accent};letter-spacing:.15em;">${d.short}</div><div style="font-size:.85rem;">${d.label}</div><div class="mono" style="font-size:.58rem;color:var(--text-faint);">${n} Session${n===1?'':'s'} · bleibt im Verlauf</div></div><button class="edit-toggle mono" data-unarchive="${d.key}" style="border:1px solid var(--border-hover);color:var(--text-dim);">REAKTIVIEREN</button></div>`; }).join('')}
+      </div>
+    </div>` : '';
   const weekCount = state.sessions.filter(s => {
     if(weekMondayKey(s.date) !== mondayKey) return false;
     const day = DAYS[s.dayType];
@@ -2057,12 +2455,13 @@ function renderHome(){
       <div><div class="eyebrow mono">TRAININGSLOG</div><div class="h1 display" style="margin-bottom:0;">STATUS</div></div>
       <div style="display:flex;gap:.8rem;align-items:stretch;">
         <div style="display:flex;flex-direction:column;justify-content:center;align-items:flex-end;">
-          <div class="stat-num mono">${String(weekCount).padStart(2,'0')}<span style="color:var(--text-faint)">/03</span></div>
+          <div class="stat-num mono">${String(weekCount).padStart(2,'0')}<span style="color:var(--text-faint)">/${String(weekGoal).padStart(2,'0')}</span></div>
           <div class="stat-lbl">DIESE WOCHE</div>
         </div>
         <button class="streak-btn" data-open-streak="1"><div class="streak-num">${String(streak).padStart(2,'0')}</div><div class="streak-label">STREAK</div></button>
       </div>
     </div>
+    ${resumeBanner}
     <div class="chip-row" style="margin-bottom:1rem;">
       <button class="chip ${tab==='training'?'active':''}" style="--accent:var(--lime);" data-home-tab="training">TRAINING</button>
       <button class="chip ${tab==='tests'?'active':''}" style="--accent:var(--orange);" data-home-tab="tests">TESTS</button>
@@ -2076,6 +2475,7 @@ function renderHome(){
     <div class="day-grid">${cards || `<div class="empty">Keine ${tab==='tests'?'Test-':''}Tage vorhanden.</div>`}</div>
     ${renderScoreChart(tab === 'tests')}
     ${dayCharts}
+    ${archiveBlock}
   `;
 }
 
@@ -2083,69 +2483,75 @@ function renderHome(){
 function renderProfile(){
   syncProfileWeightFromScan();
   const p = state.profile || {};
-  const expBtn = (val, lbl) => `<button class="chip ${p.experience===val?'active':''}" style="--accent:var(--lime);font-size:.6rem;letter-spacing:.1em;" data-profile-exp="${val}">${lbl}</button>`;
-  const syncBlock = !fbEnabled ? '' : (authUser ? `<div class="frame" style="--accent:var(--green);padding:1rem;margin-bottom:1rem;"><span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span><div style="color:var(--green);font-size:.7rem;margin-bottom:.3rem;font-family:var(--font-mono);">${ICON.check} SYNC AKTIV</div><div class="mono" style="font-size:.65rem;color:var(--text-mute);word-break:break-all;margin-bottom:.8rem;">${authUser.email}</div><button class="btn-outline mono" data-logout="1" style="font-size:.65rem;">LOGOUT</button></div>` : `<button class="btn-outline mono" style="margin-bottom:1rem;" data-goto-auth="1">${ICON.zap} SYNC EINRICHTEN</button>`);
+  const ts = getTrainSettings();
   const age = getProfileAge(p);
-  const personalOpen = !!state.profileExpanded.personal;
-  const personalContent = `
-    <div class="eyebrow mono" style="margin-bottom:.5rem;">GRÖSSE (CM)</div>
-    <input class="set-input mono" type="number" inputmode="decimal" value="${p.height||''}" data-profile-height="1" style="margin-bottom:1rem;" />
-    <div class="eyebrow mono" style="margin-bottom:.5rem;">GEBURTSDATUM</div>
-    <input class="set-input mono" type="date" value="${p.birthDate||''}" data-profile-birthdate="1" style="margin-bottom:.4rem;" />
-    <div class="mono" style="font-size:.65rem;color:var(--text-mute);margin-bottom:1.5rem;">${age ? `Alter: ${age} Jahre` : 'Alter wird berechnet'}</div>
-    <div class="eyebrow mono" style="margin-bottom:.5rem;">GESCHLECHT</div>
-    <div class="chip-row">
-      <button class="chip ${p.gender==='m'?'active':''}" style="--accent:var(--sky)" data-profile-gender="m">MÄNNLICH</button>
-      <button class="chip ${p.gender==='w'?'active':''}" style="--accent:var(--pink)" data-profile-gender="w">WEIBLICH</button>
-    </div>
-    <div class="eyebrow mono" style="margin-bottom:.5rem;">TRAININGSERFAHRUNG</div>
-    <div class="chip-row">${expBtn('anfaenger','ANFÄNGER')}${expBtn('fortgeschritten','FORTSCHR.')}${expBtn('erfahren','ERFAHREN')}</div>
-    <div class="frame" style="--accent:var(--lime);padding:.9rem 1rem;margin-bottom:1rem;">
-      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
-      <div class="eyebrow mono" style="margin-bottom:.5rem;">WAS BEDEUTET DIE AUSWAHL?</div>
-      <div class="mono" style="font-size:.72rem;color:var(--text-dim);line-height:1.7;">
-        <div style="margin-bottom:.4rem;"><span style="color:var(--lime);">ANFÄNGER</span> · Neu im Gym oder erst seit wenigen Monaten.</div>
-        <div style="margin-bottom:.4rem;"><span style="color:var(--lime);">FORTSCHR.</span> · Regelmäßig seit 1–3 Jahren.</div>
-        <div><span style="color:var(--lime);">ERFAHREN</span> · Seit über 3 Jahren konsequent.</div>
+  const h = parseFloat(p.height), w = parseFloat(p.weight);
+  const bmi = h && w ? w / Math.pow(h/100, 2) : null;
+  const initial = authUser && authUser.email ? authUser.email[0].toUpperCase() : 'T';
+  const seg = (field, cur, opts) => `<div class="seg">${opts.map(([v,l])=>`<button class="${String(cur)===String(v)?'on':''}" data-pf-set="${field}" data-val="${v}">${l}</button>`).join('')}</div>`;
+  const sect = (key, title, color, right, body) => {
+    const open = !!state.profileExpanded[key];
+    return `<div class="profile-section">
+      <div class="profile-section-header" data-profile-section-toggle="${key}">
+        <div style="display:flex;align-items:center;gap:.5rem;"><span class="scan-group-toggle ${open?'open':''}">▶</span><span class="eyebrow mono" style="color:${color};">${title}</span></div>
+        <div class="mono" style="font-size:.65rem;color:var(--text-mute);">${right||''}</div>
       </div>
+      <div class="profile-section-content ${open?'':'collapsed'}">${body}</div>
     </div>`;
-  return `
-    <div class="eyebrow mono">PROFIL</div>
-    <div class="h1 display" style="margin-bottom:1rem;">EINSTELLUNGEN</div>
-    ${syncBlock}
-    <div class="profile-section">
-      <div class="profile-section-header" data-profile-section-toggle="weight">
-        <div style="display:flex;align-items:center;gap:.5rem;">
-          <span class="scan-group-toggle ${state.profileExpanded.weight?'open':''}">▶</span>
-          <span class="eyebrow mono" style="color:var(--lime);">GEWICHT</span>
-        </div>
-        <div class="mono" style="font-size:.9rem;color:var(--lime);">${p.weight||'—'} kg</div>
-      </div>
-      <div class="profile-section-content ${state.profileExpanded.weight?'':'collapsed'}">
-        <div class="mono" style="font-size:.6rem;color:var(--text-faint);margin-bottom:.5rem;">Aktualisiert sich automatisch mit dem letzten Body-Scan.</div>
-        <input class="set-input mono" type="number" inputmode="decimal" value="${p.weight||''}" data-profile-weight="1" style="margin-bottom:1rem;" />
-      </div>
-    </div>
-    <div class="profile-section">
-      <div class="profile-section-header" data-profile-section-toggle="personal">
-        <div style="display:flex;align-items:center;gap:.5rem;">
-          <span class="scan-group-toggle ${personalOpen?'open':''}">▶</span>
-          <span class="eyebrow mono" style="color:var(--sky);">PERSÖNLICHE DATEN</span>
-        </div>
-        <div class="mono" style="font-size:.7rem;color:var(--text-mute);">${age ? age+' J.' : '—'}</div>
-      </div>
-      <div class="profile-section-content ${personalOpen?'':'collapsed'}">
-        ${personalContent}
-      </div>
-    </div>
-    <button class="save-btn mono" data-profile-save="1" style="background:var(--lime);margin-top:1rem;">${ICON.check} PROFIL SPEICHERN</button>
-    <div class="eyebrow mono" style="margin:2rem 0 .6rem;">BACKUP</div>
+  };
+  const totalSessions = state.sessions.length;
+  const streak = currentStreakWeeks(state.sessions);
+  const expTxt = {anfaenger:'Neu im Gym / wenige Monate', fortgeschritten:'Regelmäßig seit 1–3 Jahren', erfahren:'Seit über 3 Jahren konsequent'};
+  const bodyBody = `
+    <div class="field-row"><div><div class="f-lbl">Größe</div><div class="f-sub">in cm</div></div><input class="set-input mono" type="number" inputmode="decimal" value="${p.height||''}" placeholder="180" data-pf="height" /></div>
+    <div class="field-row"><div><div class="f-lbl">Gewicht</div><div class="f-sub">${state.bodyScans.length?'kommt automatisch vom letzten Scan':'in kg'}</div></div><input class="set-input mono" type="number" inputmode="decimal" value="${p.weight||''}" placeholder="80" data-pf="weight" /></div>
+    <div class="field-row"><div><div class="f-lbl">Geburtsdatum</div><div class="f-sub">${age?age+' Jahre':'für Alter & Bio-Alter'}</div></div><input class="set-input mono" type="date" value="${p.birthDate||''}" data-pf="birthDate" /></div>
+    <div class="field-row"><div class="f-lbl">Geschlecht</div>${seg('gender', p.gender, [['m','MÄNNL.'],['w','WEIBL.']])}</div>
+    <div class="field-row" style="flex-wrap:wrap;"><div><div class="f-lbl">Erfahrung</div><div class="f-sub">${expTxt[p.experience]||'bitte wählen'}</div></div>${seg('experience', p.experience, [['anfaenger','ANF.'],['fortgeschritten','FORT.'],['erfahren','ERF.']])}</div>`;
+  const trainBody = `
+    <div class="field-row"><div><div class="f-lbl">Wochenziel</div><div class="f-sub">Trainingstage pro Woche (Streak)</div></div>${seg('weekGoal', ts.weekGoal, [[2,'2'],[3,'3'],[4,'4'],[5,'5'],[6,'6']])}</div>
+    <div class="field-row" style="flex-wrap:wrap;"><div><div class="f-lbl">Wiederholungs-Ziel</div><div class="f-sub">für den Gewichts-Vorschlag</div></div>${seg('repRange', ts.repMin+'-'+ts.repMax, [['6-10','6–10'],['8-12','8–12'],['10-15','10–15']])}</div>
+    <div class="field-row" style="flex-wrap:wrap;"><div><div class="f-lbl">Steigerung</div><div class="f-sub">Auto: ≤20 kg → 2 · ≤40 kg → 2,5 · sonst 5</div></div>${seg('increment', ts.increment, [['auto','AUTO'],['1','1'],['2','2'],['2.5','2,5'],['5','5']])}</div>
+    <div class="mono" style="font-size:.62rem;color:var(--text-faint);line-height:1.6;margin-top:.7rem;">
+      <span style="color:var(--lime);">So rechnet der Vorschlag:</span> Schaffst du in allen Sätzen am Arbeitsgewicht ${ts.repMax} Wdh → nächstes Mal mehr Gewicht.
+      Unter ${ts.repMin} Wdh (2× in Folge oder deutlich darunter) → weniger Gewicht. Sonst: Gewicht halten und 1 Wdh mehr schaffen.
+      Jede Übung wird nur mit sich selbst verglichen – auch über verschiedene Trainingstage.
+    </div>`;
+  const syncBody = !fbEnabled ? '<div class="mono" style="font-size:.7rem;color:var(--text-mute);">Sync nicht verfügbar.</div>' : (authUser
+    ? `<div class="mono" style="font-size:.65rem;color:var(--text-mute);word-break:break-all;margin-bottom:.8rem;">${escapeHtml(authUser.email||'')}</div><button class="btn-outline mono" data-logout="1" style="font-size:.65rem;">LOGOUT</button>`
+    : `<button class="btn-outline mono" data-goto-auth="1">${ICON.zap} SYNC EINRICHTEN</button>`);
+  const backupBody = `
     <button class="btn-outline mono" data-export-backup="1" style="margin-bottom:.5rem;">${ICON.check} DATEN EXPORTIEREN</button>
-    <label class="btn-outline mono" style="position:relative;cursor:pointer;display:block;text-align:center;padding:.8rem;">
+    <label class="btn-outline mono" style="position:relative;cursor:pointer;display:flex;text-align:center;padding:.8rem;">
       <span>${ICON.plus} DATEN IMPORTIEREN</span>
       <input type="file" accept=".json,application/json" data-import-backup="1" style="position:absolute;inset:0;opacity:0;cursor:pointer;" />
     </label>
-    <div class="mono" style="font-size:.6rem;color:var(--text-faint);margin-top:.6rem;text-align:center;line-height:1.5;">Export erstellt eine JSON-Datei mit allen deinen Daten.<br>Import ersetzt alle aktuellen Daten durch das Backup.</div>
+    <div class="mono" style="font-size:.6rem;color:var(--text-faint);margin-top:.6rem;line-height:1.5;">Export = JSON-Datei mit allen Daten. Import ersetzt alle aktuellen Daten.</div>`;
+  return `
+    <div class="eyebrow mono">PROFIL</div>
+    <div class="prof-hero" style="margin-top:.6rem;">
+      <div class="prof-avatar">${initial}</div>
+      <div style="min-width:0;">
+        <div class="display" style="font-size:1.3rem;font-weight:600;">MEIN PROFIL</div>
+        <div class="mono" style="font-size:.62rem;color:${authUser?'var(--green)':'var(--text-mute)'};">${authUser?'● SYNC AKTIV':'○ NUR AUF DIESEM GERÄT'}</div>
+      </div>
+    </div>
+    <div class="stat-grid">
+      <div class="stat-cell"><div class="v">${p.height||'—'}</div><div class="l">CM</div></div>
+      <div class="stat-cell"><div class="v">${p.weight?String(p.weight).replace('.',','):'—'}</div><div class="l">KG</div></div>
+      <div class="stat-cell"><div class="v">${age||'—'}</div><div class="l">JAHRE</div></div>
+      <div class="stat-cell"><div class="v">${bmi?fmtNum(bmi,1):'—'}</div><div class="l">BMI</div></div>
+    </div>
+    <div class="stat-grid" style="grid-template-columns:repeat(3,1fr);">
+      <div class="stat-cell"><div class="v" style="color:var(--lime);">${totalSessions}</div><div class="l">SESSIONS</div></div>
+      <div class="stat-cell"><div class="v" style="color:var(--pink);">${streak}</div><div class="l">WOCHEN STREAK</div></div>
+      <div class="stat-cell"><div class="v" style="color:var(--sky);">${state.bodyScans.length}</div><div class="l">SCANS</div></div>
+    </div>
+    ${sect('body','KÖRPERDATEN','var(--lime)', isProfileComplete(p)?'✓ vollständig':'unvollständig', bodyBody)}
+    ${sect('training','TRAINING & VORSCHLÄGE','var(--sky)', `${ts.weekGoal}×/Woche · ${ts.repMin}–${ts.repMax} Wdh`, trainBody)}
+    ${sect('sync','SYNC','var(--green)', authUser?'aktiv':'aus', syncBody)}
+    ${sect('backup','BACKUP','var(--text-dim)', '', backupBody)}
+    <div class="mono" style="font-size:.55rem;color:var(--text-faint);text-align:center;margin-top:1rem;">Änderungen werden automatisch gespeichert.</div>
   `;
 }
 
@@ -2179,7 +2585,7 @@ function renderStreak(){
     ${row('LÄNGSTE STREAK', longest+' Wochen', 'var(--lime)')}
     ${row('SESSIONS INSGESAMT', total, 'var(--sky)')}
     ${row('DABEI SEIT', since+' Wochen', 'var(--text-mute)')}
-    <div class="mono" style="font-size:.75rem;color:var(--text-mute);margin-top:.5rem;line-height:1.6;">Eine Streak-Woche zählt, wenn du an mindestens 3 verschiedenen Tagen (Mo–So) trainiert hast.</div>
+    <div class="mono" style="font-size:.75rem;color:var(--text-mute);margin-top:.5rem;line-height:1.6;">Eine Streak-Woche zählt, wenn du an mindestens ${getTrainSettings().weekGoal} verschiedenen Tagen (Mo–So) trainiert hast.</div>
   `;
 }
 function autoShort(name){
@@ -2192,6 +2598,25 @@ function upsertCustomDay(key, patch){
   const idx = days.findIndex(d=>d.key===key);
   if(idx>=0){ days[idx] = {...days[idx], ...patch}; } else { days.push({key, ...patch}); }
   saveCustomDays(days);
+}
+function removeDay(key){
+  if(BUILTIN_DAY_TYPES[key]) upsertCustomDay(key, {hidden:true});
+  else saveCustomDays(loadCustomDays().filter(d=>d.key!==key));
+}
+function mergeDays(src, dst){
+  const DAYS = getDayTypes();
+  if(!DAYS[src] || !DAYS[dst] || src===dst) return;
+  DAYS[src].pool.forEach(n=>ensureInPool(dst, n));
+  state.sessions.filter(s=>s.dayType===src).forEach(s=>(s.exercises||[]).forEach(e=>{ if(e && e.name) ensureInPool(dst, e.name); }));
+  const ov = loadExOverrides();
+  ['perArm','cardio'].forEach(k=>{
+    if(ov[src] && ov[src][k]){ if(!ov[dst]) ov[dst] = {}; ov[dst][k] = {...ov[src][k], ...(ov[dst][k]||{})}; }
+  });
+  saveExOverrides(ov, true);
+  state.sessions.forEach(s=>{ if(s.dayType===src) s.dayType = dst; });
+  saveSessions(state.sessions, true);
+  if(state.draft && state.draft.dayType===src) state.draft.dayType = dst;
+  removeDay(src);
 }
 function renderEditDay(){
   const ed = state.editDay;
@@ -2206,7 +2631,12 @@ function renderEditDay(){
     <div class="eyebrow mono" style="margin-bottom:.5rem;">FARBE</div>
     <div style="display:flex;gap:.6rem;margin-bottom:2rem;">${swatches}</div>
     <button class="save-btn mono" data-editday-save="1" ${ed.name.trim()?'':'disabled'} style="background:${ed.accent};margin-bottom:1rem;">${ICON.check} SPEICHERN</button>
-    <button class="btn-outline mono" data-editday-delete="1">${ICON.trash} TAG LÖSCHEN</button>
+    ${(()=>{ const cur = getDayTypes()[ed.key]; const arch = cur && cur.archived; return `<button class="btn-outline mono" data-editday-archive="1" style="margin-bottom:.5rem;">${ICON.history} ${arch?'AUS ARCHIV HOLEN':'ARCHIVIEREN (ALTER PLAN)'}</button>`; })()}
+    <div class="mono" style="font-size:.6rem;color:var(--text-faint);margin-bottom:1.5rem;line-height:1.5;">Archivierte Tage verschwinden von der Startseite und stehen unten unter „ALTE TRAININGSPLÄNE". Sessions bleiben im Verlauf.</div>
+    <div class="eyebrow mono" style="margin-bottom:.5rem;">MIT ANDEREM TAG ZUSAMMENFÜHREN</div>
+    <div class="mono" style="font-size:.6rem;color:var(--text-faint);margin-bottom:.6rem;line-height:1.5;">Alle Sessions und Übungen von „${escapeHtml(ed.name)}" wandern in den gewählten Tag. Dieser Tag verschwindet danach.</div>
+    ${Object.values(getDayTypes()).filter(d=>d.key!==ed.key).map(d=>`<button class="btn-outline mono" data-merge-into="${d.key}" style="margin-bottom:.4rem;justify-content:space-between;border-color:${d.accent};color:${d.accent};"><span>${d.label}${d.isTest?' (TEST)':''}${d.archived?' (ARCHIV)':''}</span><span>⇢</span></button>`).join('')}
+    <button class="btn-outline mono" data-editday-delete="1" style="margin-top:1.5rem;">${ICON.trash} TAG LÖSCHEN</button>
   `;
 }
 function renderNewDay(){
@@ -2236,14 +2666,18 @@ function renderSessionPoolBlock(day, d, stats, active){
   const pool = poolNames.map(n=>{
     const cnt = stats[n]?stats[n].count:0;
     if(state.editPoolName === n){ return `<div class="pool-edit-row"><input class="set-input mono" type="text" value="${escapeHtml(state.editPoolValue ?? n)}" data-pool-edit-input="1" style="flex:1;" /><button class="x-btn" data-pool-edit-save="${n}">${ICON.check}</button><button class="x-btn" data-pool-edit-cancel="1">${ICON.x}</button></div>`; }
-    if(state.poolEditMode){ const pa = isPerArm(d.dayType, n); return `<div class="pool-item"><span class="pool-btn" style="cursor:default;">${n}${cnt?` <span class="mono" style="color:var(--text-faint);font-size:.7rem;">×${cnt}</span>`:''}</span><button class="x-btn" data-pool-perarm="${n}" style="${pa?`color:${day.accent};border-color:${day.accent};`:''}">${ICON.dumbbell}</button><button class="x-btn" data-pool-edit="${n}">${ICON.edit}</button><button class="x-btn" data-pool-delete="${n}">${ICON.trash}</button></div>`; }
+    if(state.poolEditMode){ const pa = isPerArm(d.dayType, n); const ca = isCardio(d.dayType, n); return `<div class="pool-item"><span class="pool-btn" style="cursor:default;">${n}${cnt?` <span class="mono" style="color:var(--text-faint);font-size:.7rem;">×${cnt}</span>`:''}</span><button class="x-btn" data-pool-perarm="${n}" title="Links/Rechts getrennt" style="${pa?`color:${day.accent};border-color:${day.accent};`:''}">${ICON.dumbbell}</button><button class="x-btn mono" data-pool-cardio="${n}" title="Als Cardio (Minuten/km) erfassen" style="font-size:.55rem;letter-spacing:.05em;${ca?'color:var(--sky);':''}">CAR</button><button class="x-btn" data-pool-edit="${n}">${ICON.edit}</button><button class="x-btn" data-pool-delete="${n}">${ICON.trash}</button></div>`; }
     return `<button class="pool-btn" data-add-ex="${n}">${ICON.plus} ${n}${cnt?` <span class="mono" style="color:var(--text-faint);font-size:.7rem;">×${cnt}</span>`:''}</button>`;
   }).join('');
   return `
     <div style="display:flex;align-items:center;justify-content:space-between;margin:1.5rem 0 .75rem;">
       <div class="eyebrow mono">ÜBUNGEN</div>
-      <button class="edit-toggle mono" data-toggle-pool-edit="1" style="border:1px solid ${day.accent};color:${day.accent};">${ICON.edit} ${state.poolEditMode?'FERTIG':'BEARBEITEN'}</button>
+      <div style="display:flex;gap:.4rem;">
+        <button class="edit-toggle mono" data-open-library="1" style="border:1px solid var(--border-hover);color:var(--text-dim);">${ICON.plus} KATALOG</button>
+        <button class="edit-toggle mono" data-toggle-pool-edit="1" style="border:1px solid ${day.accent};color:${day.accent};">${ICON.edit} ${state.poolEditMode?'FERTIG':'BEARBEITEN'}</button>
+      </div>
     </div>
+    ${pool ? '' : `<div class="mono" style="font-size:.65rem;color:var(--text-faint);margin-bottom:.8rem;">Alle Übungen sind schon drin – mehr findest du im KATALOG.</div>`}
     <div class="pool-wrap">${pool}</div>
     ${state.poolEditMode ? `<div style="display:flex;gap:.5rem;margin-bottom:1.5rem;"><input class="set-input mono" type="text" placeholder="Neue Übung…" data-custom-ex-input="1" style="flex:1;" /><button class="pool-btn" data-add-custom-ex="1">${ICON.plus}</button></div>` : ''}
   `;
@@ -2270,16 +2704,31 @@ function renderSession(){
   const foodRow = `<div class="eyebrow mono" style="margin:0 0 .5rem;">ERNÄHRUNG (OPTIONAL)</div><textarea class="set-input mono" data-food-input="1" placeholder="Was hast du gegessen?" style="margin-bottom:1.5rem;">${d.food||''}</textarea>`;
   const exCards = d.exercises.map((ex, exIdx)=>{
     const perArm = isPerArm(d.dayType, ex.name);
-    const liveSets = currentDraftSets(ex, d.dayType);
-    const fallbackSets = lastSessionSetsFor(d.dayType, ex.name);
-    const sug = suggestNextWeightFor(ex.name, liveSets || fallbackSets);
-    let sugHtml = '';
-    if(sug){
-      const arrow = sug.action==='too_low' ? '↑' : sug.action==='too_high' ? '↓' : '=';
-      const col = sug.action==='fit' ? 'var(--green)' : sug.action==='too_high' ? 'var(--red)' : 'var(--orange)';
-      sugHtml = `<span class="weight-suggest" style="color:${col};" title="${sug.reason}">${arrow} ${sug.weight} kg</span>`;
+    const cardio = isCardio(d.dayType, ex.name);
+    const occ = exerciseOccurrences(ex.name, d.id);
+    const hasHistory = occ.length > 0 || state.sessions.some(s=>s.id!==d.id && (s.exercises||[]).some(e=>e.name===ex.name));
+    const sugHtml = suggestHtml(suggestionFor(d.dayType, ex.name)) + (hasHistory ? '' : '<span class="new-tag">NEU</span>');
+    const moveButtons = `<div style="display:flex;gap:.2rem;"><button class="move-btn" data-move-up="${exIdx}" title="Nach oben" ${exIdx===0?'disabled style="opacity:.3"':''}>${ICON.arrowUp}</button><button class="move-btn" data-move-down="${exIdx}" title="Nach unten" ${exIdx===d.exercises.length-1?'disabled style="opacity:.3"':''}>${ICON.arrowDown}</button><button class="move-btn" data-swap-ex="${exIdx}" title="Übung tauschen" style="font-family:var(--font-mono);">⇄</button></div>`;
+    if(cardio){
+      const cSets = ex.sets.map((s,idx)=>`<div class="set-grid-norm">
+          <span class="set-idx mono" style="color:${day.accent};">${idx+1}</span>
+          <input class="set-input mono" type="number" inputmode="decimal" placeholder="${s.minHint||'min'}" value="${s.min??''}" data-ex="${escapeHtml(ex.name)}" data-idx="${idx}" data-field="min" />
+          <span style="color:var(--text-faint);font-size:.7rem;">min</span>
+          <input class="set-input mono" type="number" inputmode="decimal" placeholder="${s.kmHint||'km'}" value="${s.km??''}" data-ex="${escapeHtml(ex.name)}" data-idx="${idx}" data-field="km" />
+          ${ex.sets.length>1?`<button class="x-btn" data-remove-set="${escapeHtml(ex.name)}" data-idx="${idx}">${ICON.x}</button>`:`<span></span>`}
+        </div>`).join('');
+      return `
+      <div class="ex-card frame" style="--accent:${day.accent}" data-ex-card="${escapeHtml(ex.name)}">
+        <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+        <div class="ex-head">
+          <div class="ex-title" style="min-width:0;flex:1;">${escapeHtml(ex.name)} <span class="mono" style="font-size:.55rem;color:var(--sky);letter-spacing:.12em;">CARDIO</span>${hasHistory?'':'<span class="new-tag">NEU</span>'}</div>
+          <div style="display:flex;align-items:center;gap:.2rem;">${moveButtons}<button class="x-btn" data-remove-ex="${escapeHtml(ex.name)}">${ICON.trash}</button></div>
+        </div>
+        <div class="header-row" style="grid-template-columns:1.5rem 1fr auto 1fr 1.5rem;"><span></span><span class="header-label">DAUER</span><span></span><span class="header-label">DISTANZ (KM, OPTIONAL)</span><span></span></div>
+        <div>${cSets}</div>
+        <button class="add-set mono" data-add-set="${escapeHtml(ex.name)}">${ICON.plus} EINHEIT</button>
+      </div>`;
     }
-    const moveButtons = `<div style="display:flex;gap:.2rem;"><button class="move-btn" data-move-up="${exIdx}" title="Nach oben">${ICON.arrowUp}</button><button class="move-btn" data-move-down="${exIdx}" title="Nach unten">${ICON.arrowDown}</button></div>`;
     const headerHtml = perArm
       ? `<div class="header-row" style="grid-template-columns:1.5rem 1fr 1fr 1fr 1.5rem;"><span></span><span class="header-label">GEWICHT</span><span class="header-label">L</span><span class="header-label">R</span><span></span></div>`
       : `<div class="header-row" style="grid-template-columns:1.5rem 1fr auto 1fr 1.5rem;"><span></span><span class="header-label">GEWICHT</span><span></span><span class="header-label">WDH</span><span></span></div>`;
@@ -2433,7 +2882,7 @@ function renderDetail(){
   const badges = `${s.preWorkout?`<span class="badge mono" style="border-color:var(--lime);color:var(--lime)">PRE-WORKOUT${s.preWorkoutCaffeine===false?' (OHNE KOFFEIN)':''}</span>`:''}${s.energy?`<span class="badge mono" style="border-color:var(--pink);color:var(--pink)">ENERGY DRINK${s.energyZucker===false?' (ZERO)':''}</span>`:''}`;
   const moodBlock = (mood || typeof s.energyLevel==='number') ? `<div class="frame" style="--accent:${mood?mood.color:'var(--border)'};margin-bottom:1rem;padding:.9rem 1rem;"><span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span><div style="display:flex;align-items:center;gap:.7rem;">${mood?`<span style="color:${mood.color};">${moodIconSvg(s.mood,30)}</span>`:''}${mood?`<div><div class="mono eyebrow" style="color:${mood.color};">STIMMUNG</div><div style="font-size:.95rem;">${mood.label}</div></div>`:''}${typeof s.energyLevel==='number'?`<div style="margin-left:auto;text-align:right;"><div class="mono eyebrow">ENERGIE</div><div class="mono" style="font-size:1.1rem;color:${s.energyLevel>100?'var(--gold)':'var(--lime)'};">${s.energyLevel}%</div></div>`:''}</div></div>` : '';
   const foodBlock = s.food ? `<div class="frame" style="margin-bottom:1rem;padding:.9rem 1rem;"><span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span><div class="mono eyebrow" style="margin-bottom:.4rem;">ERNÄHRUNG</div><div style="font-size:.9rem;color:var(--text-dim);white-space:pre-wrap;">${escapeHtml(s.food)}</div></div>` : '';
-  const exList = s.exercises.map(ex=>`<div class="frame" style="--accent:${day.accent};margin-bottom:.75rem;"><span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span><div class="ex-title" style="margin-bottom:.5rem;" data-exercise-open="${escapeHtml(ex.name)}">${ex.name}</div><div>${ex.sets.map(st=>`<span class="set-pill mono">${st.weight||'–'}kg × ${(st.repsLeft!==undefined||st.repsRight!==undefined) ? `${st.repsLeft||'–'}L/${st.repsRight||'–'}R` : (st.reps||'–')}</span>`).join('')}</div></div>`).join('');
+  const exList = s.exercises.map(ex=>`<div class="frame" style="--accent:${day.accent};margin-bottom:.75rem;"><span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span><div class="ex-title" style="margin-bottom:.5rem;" data-exercise-open="${escapeHtml(ex.name)}">${ex.name}</div><div>${ex.sets.map(st=> isCardioSet(st) ? `<span class="set-pill mono" style="color:var(--sky);">${st.min||'–'} min${st.km?` · ${st.km} km`:''}</span>` : `<span class="set-pill mono">${st.weight||'–'}kg ×${(st.repsLeft!==undefined||st.repsRight!==undefined) ? `${st.repsLeft||'–'}L/${st.repsRight||'–'}R` : (st.reps||'–')}</span>`).join('')}</div></div>`).join('');
   return `
     <button class="back" data-back="history">${ICON.chevronLeft} Zurück</button>
     <div class="eyebrow mono" style="color:${day.accent}">${fmtWd(s.date)} · ${fmtDate(s.date)}</div>
@@ -2450,7 +2899,7 @@ function renderDetail(){
 }
 function renderSessionEdit(day){
   const d = state.editSessionDraft;
-  const exCards = d.exercises.map((ex, exIdx) => `<div class="ex-card frame" style="--accent:${day.accent}" data-ex-card-edit="${exIdx}"><span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span><div class="ex-head"><div style="display:flex;align-items:center;gap:.6rem;min-width:0;flex:1;"><div class="ex-title">${ex.name}</div></div><button class="x-btn" data-edit-remove-ex="${exIdx}">${ICON.trash}</button></div><div>${ex.sets.map((st,idx)=>`<div class="set-row"><span class="set-idx mono" style="color:${day.accent}">${idx+1}</span><input class="set-input mono" type="number" inputmode="decimal" placeholder="kg" value="${st.weight??''}" data-edit-ex="${exIdx}" data-edit-idx="${idx}" data-edit-field="weight" /><span style="color:var(--text-faint);font-size:.8rem;">×</span>${(st.repsLeft!==undefined||st.repsRight!==undefined) ? `<input class="set-input mono" type="number" inputmode="numeric" placeholder="L" value="${st.repsLeft??''}" data-edit-ex="${exIdx}" data-edit-idx="${idx}" data-edit-field="repsLeft" style="max-width:3.4rem;" /><span style="color:var(--text-faint);font-size:.75rem;">/</span><input class="set-input mono" type="number" inputmode="numeric" placeholder="R" value="${st.repsRight??''}" data-edit-ex="${exIdx}" data-edit-idx="${idx}" data-edit-field="repsRight" style="max-width:3.4rem;" />` : `<input class="set-input mono" type="number" inputmode="numeric" placeholder="wdh" value="${st.reps??''}" data-edit-ex="${exIdx}" data-edit-idx="${idx}" data-edit-field="reps" />`}${ex.sets.length>1?`<button class="x-btn" data-edit-remove-set="${exIdx}" data-edit-set-idx="${idx}">${ICON.x}</button>`:''}</div>`).join('')}</div><button class="add-set mono" data-edit-add-set="${exIdx}">${ICON.plus} SATZ</button></div>`).join('');
+  const exCards = d.exercises.map((ex, exIdx) => `<div class="ex-card frame" style="--accent:${day.accent}" data-ex-card-edit="${exIdx}"><span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span><div class="ex-head"><div style="display:flex;align-items:center;gap:.6rem;min-width:0;flex:1;"><div class="ex-title">${ex.name}</div></div><div style="display:flex;align-items:center;gap:.2rem;"><button class="move-btn" data-edit-move="${exIdx}" data-dir="-1" ${exIdx===0?'disabled style="opacity:.3"':''}>${ICON.arrowUp}</button><button class="move-btn" data-edit-move="${exIdx}" data-dir="1" ${exIdx===d.exercises.length-1?'disabled style="opacity:.3"':''}>${ICON.arrowDown}</button><button class="x-btn" data-edit-remove-ex="${exIdx}">${ICON.trash}</button></div></div><div>${ex.sets.map((st,idx)=> isCardioSet(st) ? `<div class="set-row"><span class="set-idx mono" style="color:${day.accent}">${idx+1}</span><input class="set-input mono" type="number" inputmode="decimal" placeholder="min" value="${st.min??''}" data-edit-ex="${exIdx}" data-edit-idx="${idx}" data-edit-field="min" /><span style="color:var(--text-faint);font-size:.7rem;">min</span><input class="set-input mono" type="number" inputmode="decimal" placeholder="km" value="${st.km??''}" data-edit-ex="${exIdx}" data-edit-idx="${idx}" data-edit-field="km" />${ex.sets.length>1?`<button class="x-btn" data-edit-remove-set="${exIdx}" data-edit-set-idx="${idx}">${ICON.x}</button>`:''}</div>` : `<div class="set-row"><span class="set-idx mono" style="color:${day.accent}">${idx+1}</span><input class="set-input mono" type="number" inputmode="decimal" placeholder="kg" value="${st.weight??''}" data-edit-ex="${exIdx}" data-edit-idx="${idx}" data-edit-field="weight" /><span style="color:var(--text-faint);font-size:.8rem;">×</span>${(st.repsLeft!==undefined||st.repsRight!==undefined) ? `<input class="set-input mono" type="number" inputmode="numeric" placeholder="L" value="${st.repsLeft??''}" data-edit-ex="${exIdx}" data-edit-idx="${idx}" data-edit-field="repsLeft" style="max-width:3.4rem;" /><span style="color:var(--text-faint);font-size:.75rem;">/</span><input class="set-input mono" type="number" inputmode="numeric" placeholder="R" value="${st.repsRight??''}" data-edit-ex="${exIdx}" data-edit-idx="${idx}" data-edit-field="repsRight" style="max-width:3.4rem;" />` : `<input class="set-input mono" type="number" inputmode="numeric" placeholder="wdh" value="${st.reps??''}" data-edit-ex="${exIdx}" data-edit-idx="${idx}" data-edit-field="reps" />`}${ex.sets.length>1?`<button class="x-btn" data-edit-remove-set="${exIdx}" data-edit-set-idx="${idx}">${ICON.x}</button>`:''}</div>`).join('')}</div><button class="add-set mono" data-edit-add-set="${exIdx}">${ICON.plus} SATZ</button></div>`).join('');
   return `
     <button class="back" data-edit-cancel="1">${ICON.chevronLeft} Abbrechen</button>
     <div class="eyebrow mono" style="color:${day.accent}">${fmtWd(d.date)} · ${fmtDate(d.date)}</div>
@@ -2503,6 +2952,10 @@ function renderModalOverlay(){
             <span class="mono" style="font-size:.8rem;color:var(--text);">${fmt(v)}${u?' '+u:''}</span>
           </div>`).join('')}
         </div>
+        <div style="display:flex;gap:.5rem;margin-bottom:.5rem;">
+          <button class="btn-outline mono" data-scan-edit="${m.scanIndex}" style="flex:1;font-size:.65rem;">${ICON.edit} BEARBEITEN</button>
+          <button class="btn-outline mono" data-scan-delete="${m.scanIndex}" style="flex:1;font-size:.65rem;color:var(--red);border-color:color-mix(in srgb,var(--red) 50%,transparent);">${ICON.trash} LÖSCHEN</button>
+        </div>
         <button class="btn-outline mono" data-modal-cancel="1" style="font-size:.7rem;">SCHLIESSEN</button>
       </div>
     </div>`;
@@ -2526,6 +2979,27 @@ function renderModalOverlay(){
   if(m.type === 'pdf-upload'){
     return `<div class="modal-overlay" style="position:fixed;inset:0;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;z-index:300;padding:1.5rem;"><div class="frame" style="--accent:var(--sky);max-width:400px;width:100%;padding:1.3rem;background:#0a0a0b;"><span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span><div class="eyebrow mono" style="margin-bottom:.3rem;">PDF-IMPORT</div><div class="display" style="font-size:1.1rem;margin-bottom:1rem;">VICOACH-PDF HOCHLADEN</div><div class="mono" style="font-size:.7rem;color:var(--text-dim);margin-bottom:1.2rem;line-height:1.6;">Wähle deine vicoach-mescan-PDF. Die Werte werden automatisch ausgelesen und du kannst sie vor dem Speichern prüfen.</div>${state.pdfParsing ? `<div class="mono" style="font-size:.8rem;color:var(--lime);text-align:center;padding:1.5rem 0;">PDF wird gelesen…</div>` : `<label style="display:block;position:relative;border:1px dashed var(--sky);padding:2rem 1rem;text-align:center;cursor:pointer;margin-bottom:1rem;"><div class="mono" style="font-size:.75rem;color:var(--sky);">PDF HIER AUSWÄHLEN</div><input type="file" accept=".pdf" data-pdf-input="1" style="position:absolute;inset:0;opacity:0;cursor:pointer;" /></label>`}<button class="btn-outline mono" data-modal-cancel="1" style="font-size:.7rem;">ABBRECHEN</button></div></div>`;
   }
+  if(m.type === 'library'){
+    const d = state.draft;
+    if(!d) return '';
+    const day = getDayTypes()[d.dayType] || {accent:'var(--lime)', pool:[]};
+    const active = d.exercises.map(e=>e.name);
+    const isSwap = m.swapIdx != null;
+    const swapName = isSwap && d.exercises[m.swapIdx] ? d.exercises[m.swapIdx].name : '';
+    const btn = n => { const on = active.includes(n); return `<button class="lib-btn ${on?'on':''}" ${on?'disabled':''} data-lib-pick="${escapeHtml(n)}">${on?'✓ ':''}${escapeHtml(n)}</button>`; };
+    const dayPool = (day.pool||[]).filter(n=>!active.includes(n));
+    const cats = Object.entries(EXERCISE_LIBRARY).map(([cat, list])=>`<div class="lib-cat">${cat}</div><div class="lib-wrap">${list.map(btn).join('')}</div>`).join('');
+    return `<div class="modal-overlay" style="position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;z-index:300;padding:1rem;"><div class="frame modal-scroll" style="--accent:${day.accent};max-width:460px;width:100%;padding:1.2rem;background:#0a0a0b;"><span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <div class="eyebrow mono" style="color:${day.accent};margin-bottom:.3rem;">${isSwap?'ÜBUNG TAUSCHEN':'ÜBUNGS-KATALOG'}</div>
+      <div class="display" style="font-size:1.1rem;margin-bottom:.4rem;">${isSwap?`${escapeHtml(swapName)} ersetzen durch…`:'Übung hinzufügen'}</div>
+      <div class="mono" style="font-size:.6rem;color:var(--text-faint);line-height:1.5;">${isSwap?'Die neue Übung kommt genau an diese Stelle. Gewicht &amp; Wdh vom letzten Mal werden übernommen.':'Wird zu diesem Tag hinzugefügt und direkt in die Session gepackt.'}</div>
+      ${dayPool.length?`<div class="lib-cat" style="color:${day.accent};">AUS DIESEM TAG</div><div class="lib-wrap">${dayPool.map(btn).join('')}</div>`:''}
+      ${cats}
+      <div class="lib-cat">EIGENE ÜBUNG</div>
+      <div style="display:flex;gap:.4rem;"><input class="set-input mono" type="text" placeholder="Name…" data-lib-custom="1" style="flex:1;" /><button class="pool-btn" data-lib-custom-go="1">${ICON.plus}</button></div>
+      <button class="btn-outline mono" data-modal-cancel="1" style="margin-top:1rem;">ABBRECHEN</button>
+    </div></div>`;
+  }
   if(m.type === 'confirm'){
     return `<div class="modal-overlay" style="position:fixed;inset:0;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;z-index:300;padding:1.5rem;"><div class="frame" style="--accent:${m.danger?'var(--red)':'var(--lime)'};max-width:340px;width:100%;padding:1.3rem;background:#0a0a0b;"><span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span><div class="display" style="font-size:1.05rem;margin-bottom:.6rem;">${m.title}</div><div style="font-size:.85rem;color:var(--text-dim);margin-bottom:1.4rem;line-height:1.5;">${m.message}</div><div style="display:flex;gap:.6rem;"><button class="btn-outline mono" data-modal-cancel="1" style="flex:1;">${m.cancelLabel||'ABBRECHEN'}</button><button class="save-btn mono" data-modal-confirm="1" style="flex:1;background:${m.danger?'var(--red)':'var(--lime)'};">${m.confirmLabel||'OK'}</button></div></div></div>`;
   }
@@ -2534,6 +3008,8 @@ function renderModalOverlay(){
 
 /* ================= LISTENERS ================= */
 function refreshWeightSuggestFor(exName){
+  /* Vorschlag basiert jetzt auf den letzten Einheiten (= Plan für heute) und ändert sich beim Tippen nicht mehr. */
+  return;
   if(!state.draft) return;
   const ex = state.draft.exercises.find(e=>e.name===exName);
   if(!ex) return;
@@ -2567,7 +3043,7 @@ function attachListeners(){
   app.querySelectorAll('[data-scan-point]').forEach(el=>el.addEventListener('click', (e)=>{ e.stopPropagation(); showScanPopup(+el.getAttribute('data-scan-point')); }));
   app.querySelectorAll('[data-scan-tab]').forEach(el=>el.addEventListener('click', ()=>{ state.scanTab = el.getAttribute('data-scan-tab'); render(); }));
   app.querySelectorAll('[data-history-tab]').forEach(el=>el.addEventListener('click', ()=>{ state.historyTab = el.getAttribute('data-history-tab'); render(); }));
-  app.querySelectorAll('[data-scan-action]').forEach(el=>el.addEventListener('click', ()=>{ const t = el.getAttribute('data-scan-action'); if(t==='manual'){ state.scanForm = {}; state.scanEditIndex = null; state.view = 'scan-form'; render(); } else if(t==='pdf'){ state.pdfError = null; showPdfUpload(); } else if(t==='list'){ state.view = 'scan-list'; render(); } }));
+  app.querySelectorAll('[data-scan-action]').forEach(el=>el.addEventListener('click', ()=>{ const t = el.getAttribute('data-scan-action'); if(t==='manual'){ state.scanForm = {}; state.scanEditIndex = null; state.scanFromPdf = false; state.view = 'scan-form'; render(); } else if(t==='pdf'){ state.pdfError = null; showPdfUpload(); } else if(t==='list'){ state.view = 'scan-list'; render(); } }));
   app.querySelectorAll('[data-scan-field]').forEach(el=>el.addEventListener('input', ()=>{ state.scanForm[el.getAttribute('data-scan-field')] = el.value; }));
   app.querySelectorAll('[data-save-scan]').forEach(el=>el.addEventListener('click', ()=>{
     const f = state.scanForm; if(!f.date) f.date = new Date().toISOString().slice(0,10);
@@ -2577,23 +3053,27 @@ function attachListeners(){
     });
     if(state.scanEditIndex != null){ state.bodyScans[state.scanEditIndex] = scan; }
     else { state.bodyScans.push(scan); }
+    state.bodyScans.sort((a,b)=> new Date(a.date) - new Date(b.date));
     saveBodyScans(state.bodyScans);
-    state.scanForm = {}; state.scanEditIndex = null; state.view = 'scan'; render();
+    state.scanForm = {}; state.scanEditIndex = null; state.scanFromPdf = false; state.pdfRawText = null; state.view = 'scan'; render();
     showToast('MESSUNG GESPEICHERT');
   }));
   app.querySelectorAll('[data-scan-delete]').forEach(el=>el.addEventListener('click', ()=>{
     const idx = +el.getAttribute('data-scan-delete');
     const scan = state.bodyScans[idx];
     if(!scan) return;
-    askConfirm({ title:'Scan löschen?', message:'Diesen Scan wirklich löschen? Das kann nicht rückgängig gemacht werden.', confirmLabel:'LÖSCHEN', cancelLabel:'ABBRECHEN', danger:true, onConfirm:()=>{
-      state.bodyScans.splice(idx, 1); saveBodyScans(state.bodyScans); state.modal = null; render();
+    const ds = new Date(scan.date).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
+    askConfirm({ title:'Messung wirklich löschen?', message:`Die Messung vom <b>${ds}</b>${scan.weight!=null?` (${String(scan.weight).replace('.',',')} kg)`:''} wird endgültig gelöscht. Das kann nicht rückgängig gemacht werden.`, confirmLabel:'JA, LÖSCHEN', cancelLabel:'BEHALTEN', danger:true, onConfirm:()=>{
+      const i2 = state.bodyScans.indexOf(scan);
+      if(i2 >= 0){ state.bodyScans.splice(i2, 1); saveBodyScans(state.bodyScans); showToast('MESSUNG GELÖSCHT'); }
+      state.modal = null; if(!state.bodyScans.length) state.view = 'scan';
     }});
   }));
-  app.querySelectorAll('[data-scan-edit]').forEach(el=>el.addEventListener('click', ()=>{ const idx = +el.getAttribute('data-scan-edit'); const s = state.bodyScans[idx]; if(!s) return; state.scanForm = {...s}; state.scanEditIndex = idx; state.view = 'scan-form'; render(); }));
+  app.querySelectorAll('[data-scan-edit]').forEach(el=>el.addEventListener('click', ()=>{ const idx = +el.getAttribute('data-scan-edit'); const s = state.bodyScans[idx]; if(!s) return; state.scanForm = {...s}; state.scanEditIndex = idx; state.scanFromPdf = false; state.modal = null; state.view = 'scan-form'; render(); }));
   app.querySelectorAll('[data-pdf-input]').forEach(el=>el.addEventListener('change', async (e)=>{
     const file = e.target.files[0]; if(!file) return;
     state.pdfParsing = true; state.pdfError = null; render();
-    try{ const data = await extractPdf(file); state.pdfParsing = false; state.modal = null; state.scanForm = data; state.scanEditIndex = null; state.view = 'scan-form'; render(); }
+    try{ const data = await extractPdf(file); state.pdfParsing = false; state.modal = null; state.scanForm = data; state.scanEditIndex = null; state.scanFromPdf = true; state.view = 'scan-form'; render(); window.scrollTo(0,0); }
     catch(err){ state.pdfParsing = false; state.pdfError = 'PDF konnte nicht gelesen werden: ' + (err.message || err); state.modal = null; render(); }
   }));
   app.querySelectorAll('[data-exercise-open]').forEach(el=>el.addEventListener('click', (e)=>{ e.stopPropagation(); state.exerciseName = el.getAttribute('data-exercise-open'); state.view = 'exercise'; render(); }));
@@ -2628,22 +3108,12 @@ function attachListeners(){
   app.querySelectorAll('[data-food-input]').forEach(el=>el.addEventListener('input', ()=>{ state.draft.food = el.value; persistDraft(); }));
   app.querySelectorAll('[data-copy-last]').forEach(el=>el.addEventListener('click', ()=>{
     const last = state.sessions.find(s=>s.dayType===state.draft.dayType);
-    if(last){ state.draft.exercises = last.exercises.map(ex=>({ name: ex.name, sets: ex.sets.map(s=>{
-      if(s.repsLeft!==undefined || s.repsRight!==undefined){ return {weight:s.weight, repsLeft:'', repsRight:'', repsLeftHint:s.repsLeft, repsRightHint:s.repsRight}; }
-      return {weight:s.weight, reps:'', repsHint:s.reps};
-    }) })); }
+    if(last){ const dt = state.draft.dayType; state.draft.exercises = last.exercises.map(ex=>({ name: ex.name, sets: (ex.sets.length ? ex.sets : [null]).map(s=> s ? hintSetFrom(dt, ex.name, s) : blankSet(dt, ex.name)) })); }
     render();
   }));
   app.querySelectorAll('[data-add-ex]').forEach(el=>el.addEventListener('click', ()=>{
     const name = el.getAttribute('data-add-ex');
-    const lastSets = lastSessionRawSetsFor(state.draft.dayType, name);
-    let sets;
-    if(lastSets && lastSets.length){
-      sets = lastSets.map(st => ({...st}));
-    } else {
-      sets = [blankSet(state.draft.dayType, name)];
-    }
-    state.draft.exercises.push({name, sets});
+    state.draft.exercises.push({name, sets: setsFromLast(state.draft.dayType, name)});
     persistDraft();
     render();
   }));
@@ -2652,15 +3122,29 @@ function attachListeners(){
     let name = '';
     inputs.forEach(inp => { if(inp.value.trim()) name = inp.value.trim(); });
     if(!name) return;
-    const dayKey = state.draft.dayType; const pool = loadCustomPool(); if(!pool[dayKey]) pool[dayKey] = [];
-    const builtinPool = BUILTIN_DAY_TYPES[dayKey] ? BUILTIN_DAY_TYPES[dayKey].pool : [];
-    if(!builtinPool.includes(name) && !pool[dayKey].includes(name)){ pool[dayKey].push(name); saveCustomPool(pool); }
-    const lastSets = lastSessionRawSetsFor(dayKey, name);
-    const sets = lastSets && lastSets.length ? lastSets.map(st=>({...st})) : [blankSet(dayKey, name)];
-    state.draft.exercises.push({name, sets});
+    const dayKey = state.draft.dayType;
+    ensureInPool(dayKey, name);
+    state.draft.exercises.push({name, sets: setsFromLast(dayKey, name)});
     persistDraft();
     render();
   }));
+  app.querySelectorAll('[data-open-library]').forEach(el=>el.addEventListener('click', ()=>{ state.modal = {type:'library'}; render(); }));
+  app.querySelectorAll('[data-swap-ex]').forEach(el=>el.addEventListener('click', ()=>{ state.modal = {type:'library', swapIdx:+el.getAttribute('data-swap-ex')}; render(); }));
+  const libPick = (name)=>{
+    name = (name||'').trim(); if(!name || !state.draft) return;
+    const m = state.modal || {};
+    const dayKey = state.draft.dayType;
+    ensureInPool(dayKey, name);
+    if(state.draft.exercises.some(e=>e.name===name)){ showToast('SCHON IN DER SESSION'); return; }
+    const entry = {name, sets: setsFromLast(dayKey, name)};
+    if(m.swapIdx != null && state.draft.exercises[m.swapIdx]){ state.draft.exercises.splice(m.swapIdx, 1, entry); showToast('GETAUSCHT'); }
+    else { state.draft.exercises.push(entry); showToast('HINZUGEFÜGT'); }
+    state.modal = null; persistDraft(); render();
+  };
+  app.querySelectorAll('[data-lib-pick]').forEach(el=>el.addEventListener('click', ()=> libPick(el.getAttribute('data-lib-pick'))));
+  app.querySelectorAll('[data-lib-custom-go]').forEach(el=>el.addEventListener('click', ()=>{ const i = app.querySelector('[data-lib-custom]'); libPick(i ? i.value : ''); }));
+  app.querySelectorAll('[data-pool-cardio]').forEach(el=>el.addEventListener('click', ()=>{ toggleCardio(state.draft.dayType, el.getAttribute('data-pool-cardio')); render(); }));
+  app.querySelectorAll('[data-sug-info]').forEach(el=>el.addEventListener('click', (e)=>{ e.stopPropagation(); showToast(el.getAttribute('data-sug-info')); }));
   app.querySelectorAll('[data-toggle-pool-edit]').forEach(el=>el.addEventListener('click', ()=>{ state.poolEditMode = !state.poolEditMode; state.editPoolName = null; state.editPoolValue = ''; render(); }));
   app.querySelectorAll('[data-pool-edit]').forEach(el=>el.addEventListener('click', ()=>{ state.editPoolName = el.getAttribute('data-pool-edit'); state.editPoolValue = state.editPoolName; render(); }));
   app.querySelectorAll('[data-pool-edit-input]').forEach(el=>el.addEventListener('input', ()=>{ state.editPoolValue = el.value; }));
@@ -2669,7 +3153,15 @@ function attachListeners(){
   app.querySelectorAll('[data-pool-perarm]').forEach(el=>el.addEventListener('click', ()=>{ togglePerArm(state.draft.dayType, el.getAttribute('data-pool-perarm')); render(); }));
   app.querySelectorAll('[data-pool-delete]').forEach(el=>el.addEventListener('click', ()=>{ deleteExercise(state.draft.dayType, el.getAttribute('data-pool-delete')); render(); }));
   app.querySelectorAll('[data-remove-ex]').forEach(el=>el.addEventListener('click', ()=>{ const name = el.getAttribute('data-remove-ex'); state.draft.exercises = state.draft.exercises.filter(e=>e.name!==name); persistDraft(); render(); }));
-  app.querySelectorAll('[data-add-set]').forEach(el=>el.addEventListener('click', ()=>{ const name = el.getAttribute('data-add-set'); const ex = state.draft.exercises.find(e=>e.name===name); const lastWeight = ex.sets.length ? ex.sets[ex.sets.length-1].weight : ''; ex.sets.push({...blankSet(state.draft.dayType, name), weight:lastWeight}); persistDraft(); render(); }));
+  app.querySelectorAll('[data-add-set]').forEach(el=>el.addEventListener('click', ()=>{
+    const name = el.getAttribute('data-add-set'); const ex = state.draft.exercises.find(e=>e.name===name); if(!ex) return;
+    const dt = state.draft.dayType;
+    const raw = lastSessionRawSetsFor(dt, name) || [];
+    const ref = raw[ex.sets.length] || null;   // gleicher Satz vom letzten Mal -> graue Hinweis-Zahl
+    const ns = ref ? hintSetFrom(dt, name, ref) : blankSet(dt, name);
+    if(!isCardio(dt, name)){ const prevW = ex.sets.length ? ex.sets[ex.sets.length-1].weight : ''; if(!ref || ns.weight === '') ns.weight = prevW; }
+    ex.sets.push(ns); persistDraft(); render();
+  }));
   app.querySelectorAll('[data-remove-set]').forEach(el=>el.addEventListener('click', ()=>{ const name = el.getAttribute('data-remove-set'); const idx = +el.getAttribute('data-idx'); const ex = state.draft.exercises.find(e=>e.name===name); ex.sets.splice(idx,1); persistDraft(); render(); }));
   app.querySelectorAll('.set-input[data-ex]').forEach(el=>el.addEventListener('input', ()=>{
     const name = el.getAttribute('data-ex'); const idx = +el.getAttribute('data-idx'); const field = el.getAttribute('data-field');
@@ -2680,14 +3172,29 @@ function attachListeners(){
   app.querySelectorAll('[data-move-up]').forEach(el=>el.addEventListener('click', ()=>{ const i = +el.getAttribute('data-move-up'); if(i > 0){ const arr = state.draft.exercises; [arr[i-1], arr[i]] = [arr[i], arr[i-1]]; persistDraft(); render(); } }));
   app.querySelectorAll('[data-move-down]').forEach(el=>el.addEventListener('click', ()=>{ const i = +el.getAttribute('data-move-down'); const arr = state.draft.exercises; if(i < arr.length-1){ [arr[i+1], arr[i]] = [arr[i], arr[i+1]]; persistDraft(); render(); } }));
   app.querySelectorAll('[data-finish]').forEach(el=>el.addEventListener('click', ()=>{
-    if(state.draft && state.draft.exercises.length>0){ state.sessions = [state.draft, ...state.sessions]; saveSessions(state.sessions); showToast('SESSION GESPEICHERT'); }
+    if(state.draft && state.draft.exercises.length>0){
+      const clean = cleanSessionForSave(state.draft);
+      if(!clean.exercises.length){ showToast('NOCH KEINE WERTE EINGETRAGEN'); return; }
+      state.sessions = [clean, ...state.sessions].sort((a,b)=> new Date(b.date) - new Date(a.date)); saveSessions(state.sessions); showToast('SESSION GESPEICHERT');
+    }
     state.draft=null; state.view='home'; render();
   }));
   app.querySelectorAll('[data-editday-name]').forEach(el=>el.addEventListener('input', ()=>{ state.editDay.name = el.value; const btn = app.querySelector('[data-editday-save]'); if(btn) btn.disabled = !el.value.trim(); }));
   app.querySelectorAll('[data-editday-short]').forEach(el=>el.addEventListener('input', ()=>{ state.editDay.short = el.value; }));
   app.querySelectorAll('[data-editday-color]').forEach(el=>el.addEventListener('click', ()=>{ state.editDay.accent = el.getAttribute('data-editday-color'); render(); }));
   app.querySelectorAll('[data-editday-save]').forEach(el=>el.addEventListener('click', ()=>{ const name = state.editDay.name.trim(); if(!name) return; const short = (state.editDay.short.trim() || autoShort(name)).toUpperCase(); upsertCustomDay(state.editDay.key, {label:name.toUpperCase(), short, accent:state.editDay.accent}); state.editDay = null; state.view='home'; render(); }));
-  app.querySelectorAll('[data-editday-delete]').forEach(el=>el.addEventListener('click', ()=>{ const key = state.editDay.key; askConfirm({ title:'Tag löschen', message:'Diesen Tag wirklich löschen?', confirmLabel:'LÖSCHEN', cancelLabel:'BEHALTEN', danger:true, onConfirm:()=>{ saveCustomDays(loadCustomDays().filter(d=>d.key!==key)); state.editDay = null; state.view='home'; } }); }));
+  app.querySelectorAll('[data-editday-delete]').forEach(el=>el.addEventListener('click', ()=>{ const key = state.editDay.key; askConfirm({ title:'Tag löschen', message:'Diesen Tag wirklich löschen?', confirmLabel:'LÖSCHEN', cancelLabel:'BEHALTEN', danger:true, onConfirm:()=>{ removeDay(key); state.editDay = null; state.view='home'; } }); }));
+  app.querySelectorAll('[data-editday-archive]').forEach(el=>el.addEventListener('click', ()=>{ const key = state.editDay.key; const cur = getDayTypes()[key]; const arch = !(cur && cur.archived); upsertCustomDay(key, {archived: arch}); showToast(arch?'TAG ARCHIVIERT':'TAG REAKTIVIERT'); state.editDay = null; state.view='home'; render(); }));
+  app.querySelectorAll('[data-merge-into]').forEach(el=>el.addEventListener('click', ()=>{
+    const src = state.editDay.key, dst = el.getAttribute('data-merge-into');
+    const DAYS = getDayTypes(); const n = state.sessions.filter(s=>s.dayType===src).length;
+    askConfirm({ title:'Tage zusammenführen?', message:`${n} Session${n===1?'':'s'} und alle Übungen von „${escapeHtml(DAYS[src]?DAYS[src].label:'')}" gehen in „${escapeHtml(DAYS[dst]?DAYS[dst].label:'')}" über. Danach gibt es „${escapeHtml(DAYS[src]?DAYS[src].label:'')}" nicht mehr.`, confirmLabel:'ZUSAMMENFÜHREN', cancelLabel:'ABBRECHEN', danger:true, onConfirm:()=>{
+      mergeDays(src, dst); pushToCloud(); state.editDay = null; state.view = 'home'; showToast('TAGE ZUSAMMENGEFÜHRT');
+    }});
+  }));
+  app.querySelectorAll('[data-unarchive]').forEach(el=>el.addEventListener('click', ()=>{ upsertCustomDay(el.getAttribute('data-unarchive'), {archived:false}); showToast('TAG REAKTIVIERT'); render(); }));
+  app.querySelectorAll('[data-toggle-archive]').forEach(el=>el.addEventListener('click', ()=>{ state.archiveOpen = !state.archiveOpen; render(); }));
+  app.querySelectorAll('[data-resume-session]').forEach(el=>el.addEventListener('click', ()=>{ state.view = 'session'; render(); }));
   app.querySelectorAll('[data-newday-open]').forEach(el=>el.addEventListener('click', ()=>{ state.newDay = {name:'', short:'', shortTouched:false, accent:DAY_SWATCHES[0]}; state.view='newday'; render(); }));
   app.querySelectorAll('[data-share-open]').forEach(el=>el.addEventListener('click', ()=>{ showSharePicker(); }));
   app.querySelectorAll('[data-share-day]').forEach(el=>el.addEventListener('click', ()=>{ state.modal = {type:'share-code', key:el.getAttribute('data-share-day')}; render(); }));
@@ -2707,6 +3214,17 @@ function attachListeners(){
   app.querySelectorAll('[data-auth-google]').forEach(el=>el.addEventListener('click', ()=> oauthSignIn('google')));
   app.querySelectorAll('[data-logout]').forEach(el=>el.addEventListener('click', ()=>{ if(fbAuth) fbAuth.signOut(); detachCloudSync(); authUser = null; state.view = 'auth'; render(); }));
   app.querySelectorAll('[data-profile-section-toggle]').forEach(el=>el.addEventListener('click', ()=>{ const k = el.getAttribute('data-profile-section-toggle'); state.profileExpanded[k] = !state.profileExpanded[k]; render(); }));
+  app.querySelectorAll('[data-pf]').forEach(el=>el.addEventListener('change', ()=>{
+    const f = el.getAttribute('data-pf'); state.profile[f] = el.value;
+    if(f === 'weight') state.profile.weightUpdatedAt = new Date().toISOString().slice(0,10);
+    saveProfile(state.profile); showToast('✓ GESPEICHERT'); render();
+  }));
+  app.querySelectorAll('[data-pf-set]').forEach(el=>el.addEventListener('click', ()=>{
+    const f = el.getAttribute('data-pf-set'), v = el.getAttribute('data-val');
+    if(f === 'repRange'){ const [a,b] = v.split('-'); state.profile.repMin = +a; state.profile.repMax = +b; }
+    else state.profile[f] = v;
+    saveProfile(state.profile); render();
+  }));
   app.querySelectorAll('[data-profile-height]').forEach(el=>el.addEventListener('input', ()=>{ state.profile.height = el.value; }));
   app.querySelectorAll('[data-profile-weight]').forEach(el=>el.addEventListener('input', ()=>{ state.profile.weight = el.value; state.profile.weightUpdatedAt = new Date().toISOString().slice(0,10); }));
   app.querySelectorAll('[data-profile-birthdate]').forEach(el=>el.addEventListener('input', ()=>{ state.profile.birthDate = el.value; }));
@@ -2718,8 +3236,9 @@ function attachListeners(){
   app.querySelectorAll('[data-ask-delete]').forEach(el=>el.addEventListener('click', ()=>{ state.confirmDelete=true; render(); }));
   app.querySelectorAll('[data-edit-session-open]').forEach(el=>el.addEventListener('click', ()=>{ const s = state.sessions.find(x=>x.id===state.detailId); if(s) state.editSessionDraft = JSON.parse(JSON.stringify(s)); render(); }));
   app.querySelectorAll('[data-edit-cancel]').forEach(el=>el.addEventListener('click', ()=>{ state.editSessionDraft = null; render(); }));
+  app.querySelectorAll('[data-edit-move]').forEach(el=>el.addEventListener('click', ()=>{ const i = +el.getAttribute('data-edit-move'), j = i + (+el.getAttribute('data-dir')); const arr = state.editSessionDraft.exercises; if(j<0 || j>=arr.length) return; [arr[i], arr[j]] = [arr[j], arr[i]]; render(); }));
   app.querySelectorAll('[data-edit-remove-ex]').forEach(el=>el.addEventListener('click', ()=>{ const i = +el.getAttribute('data-edit-remove-ex'); state.editSessionDraft.exercises.splice(i,1); render(); }));
-  app.querySelectorAll('[data-edit-add-set]').forEach(el=>el.addEventListener('click', ()=>{ const i = +el.getAttribute('data-edit-add-set'); const ex = state.editSessionDraft.exercises[i]; const last = ex.sets[ex.sets.length-1] || {}; const newSet = {weight: last.weight||'', reps:''}; if(last.repsLeft!==undefined || last.repsRight!==undefined){ newSet.repsLeft=''; newSet.repsRight=''; delete newSet.reps; } ex.sets.push(newSet); render(); }));
+  app.querySelectorAll('[data-edit-add-set]').forEach(el=>el.addEventListener('click', ()=>{ const i = +el.getAttribute('data-edit-add-set'); const ex = state.editSessionDraft.exercises[i]; const last = ex.sets[ex.sets.length-1] || {}; if(isCardioSet(last)){ ex.sets.push({min:'', km:''}); render(); return; } const newSet = {weight: last.weight||'', reps:''}; if(last.repsLeft!==undefined || last.repsRight!==undefined){ newSet.repsLeft=''; newSet.repsRight=''; delete newSet.reps; } ex.sets.push(newSet); render(); }));
   app.querySelectorAll('[data-edit-remove-set]').forEach(el=>el.addEventListener('click', ()=>{ const i = +el.getAttribute('data-edit-remove-set'); const si = +el.getAttribute('data-edit-set-idx'); state.editSessionDraft.exercises[i].sets.splice(si,1); render(); }));
   app.querySelectorAll('.set-input[data-edit-ex]').forEach(el=>el.addEventListener('input', ()=>{ const i = +el.getAttribute('data-edit-ex'); const si = +el.getAttribute('data-edit-idx'); const field = el.getAttribute('data-edit-field'); state.editSessionDraft.exercises[i].sets[si][field] = el.value; }));
   app.querySelectorAll('[data-edit-save]').forEach(el=>el.addEventListener('click', ()=>{ const idx = state.sessions.findIndex(x=>x.id===state.editSessionDraft.id); if(idx>=0){ state.sessions[idx] = state.editSessionDraft; saveSessions(state.sessions); } state.editSessionDraft = null; showToast('SESSION AKTUALISIERT'); render(); }));
@@ -2762,7 +3281,8 @@ function render(){
 }
 function renderInner(){
   if(fbEnabled && !authUser && authChecked){ state.view = 'auth'; }
-  persistDraft(); syncHistory();
+  persistDraft(state.view !== 'session'); syncHistory();
+  try{ if(state.view !== 'auth') localStorage.setItem('trainingslog-last-view', state.view); }catch(e){}
   if(state.view==='home') app.innerHTML = renderHome();
   else if(state.view==='newday') app.innerHTML = renderNewDay();
   else if(state.view==='editday') app.innerHTML = renderEditDay();
@@ -2785,7 +3305,8 @@ function renderInner(){
 
 /* ================= INIT ================= */
 restoreDraft();
-if(state.draft && state.draft.exercises && state.draft.exercises.length > 0 && isDraftFromToday(state.draft)){
+try{ const lv = localStorage.getItem('trainingslog-last-view'); if(lv === 'session') state.resumeWanted = true; }catch(e){}
+if(draftIsFresh(state.draft) || (state.resumeWanted && draftHasContent(state.draft))){
   state.view = 'session';
 }
 render();
