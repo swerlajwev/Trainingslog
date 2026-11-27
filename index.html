@@ -1359,10 +1359,51 @@ function cleanSessionForSave(draft){
     }).map(st=>{ const o = {...st}; delete o.repsHint; delete o.repsLeftHint; delete o.repsRightHint; delete o.minHint; delete o.kmHint; return o; });
     return {...ex, sets};
   }).filter(ex=>ex.sets.length);
+  return measureSession(s);
+}
+/* ================= ZEITMESSUNG =================
+   Jeder Kraftsatz bekommt beim ersten Eintragen der Wiederholungen einen Zeitstempel (t).
+   Beim Speichern wird daraus die Gym-Dauer berechnet. Abstände unter 40 s (nachgetragen) werden
+   durch Schätzwerte ersetzt: gleiche Übung 1 min Satz + 3,5 min Pause, Übungswechsel 1 min Satz + 1,5 min Pause.
+   Abstände über 5 min: Die App fragt nach. "Pause gemacht" → echte Zeit (max. 60 min),
+   "Vergessen" oder keine Antwort → Schätzwert. */
+const GAP_ASK_MIN = 5, GAP_MAX_MIN = 60;
+function stampSet(st, draft){
+  const filled = ['reps','repsLeft','repsRight'].some(k => String(st[k] ?? '').trim() !== '');
+  if(filled && !st.t){
+    st.t = Date.now();
+    let prev = 0;
+    if(draft) (draft.exercises||[]).forEach(ex=>(ex.sets||[]).forEach(o=>{ if(o !== st && o.t && o.t < st.t && o.t > prev) prev = o.t; }));
+    const gap = prev ? (st.t - prev) / 60000 : 0;
+    if(gap > GAP_ASK_MIN) st.gapAsk = Math.round(gap);
+  }
+  if(!filled){ delete st.t; delete st.gapAsk; delete st.gapOk; }
+}
+function measureSession(s){
+  delete s.gymMin; delete s.gymMeasured;
+  const pts = []; let strength = 0;
+  (s.exercises||[]).forEach((ex, ei)=>(ex.sets||[]).forEach(st=>{
+    if(isCardioSet(st)) return;
+    strength++;
+    if(st.t) pts.push({t:st.t, ei, ok:st.gapOk === true});
+    delete st.gapAsk;
+  }));
+  if(!strength) return s;
+  pts.sort((a,b)=>a.t-b.t);
+  let min = 1, real = 0;
+  for(let i=1; i<pts.length; i++){
+    const gap = (pts[i].t - pts[i-1].t) / 60000;
+    const longOk = gap > GAP_ASK_MIN && pts[i].ok && gap <= GAP_MAX_MIN;
+    if((gap >= 40/60 && gap <= GAP_ASK_MIN) || longOk){ min += gap; real++; }
+    else min += pts[i].ei === pts[i-1].ei ? 4.5 : 2.5;
+  }
+  min += Math.max(0, strength - Math.max(1, pts.length)) * 4.5;
+  s.gymMin = Math.round(min);
+  s.gymMeasured = pts.length >= 2 && real / (strength - 1) >= 0.5;
   return s;
 }
 function restoreDraft(){ try{ const raw = localStorage.getItem(DRAFT_KEY); if(raw){ state.draft = JSON.parse(raw); if(state.draft.energyZucker === undefined) state.draft.energyZucker = true; } }catch(e){} }
-function newDraft(key){ return {id:uid(),date:toNoonIso(new Date()),dayType:key,preWorkout:false,preWorkoutCaffeine:true,energy:false,energyZucker:true,mood:null,energyLevel:50,food:'',exercises:[]}; }
+function newDraft(key){ return {id:uid(),date:toNoonIso(new Date()),startedAt:Date.now(),dayType:key,preWorkout:false,preWorkoutCaffeine:true,energy:false,energyZucker:true,mood:null,energyLevel:50,food:'',exercises:[]}; }
 
 /* ================= SCAN HELPERS ================= */
 const SCALE_BOX_COLORS = ['#b01c1c','#cd4a19','#ee8a18','#f5d42a','#cdee14','#82cf16','#47b21b'];
@@ -3226,7 +3267,20 @@ function attachListeners(){
     const name = el.getAttribute('data-ex'); const idx = +el.getAttribute('data-idx'); const field = el.getAttribute('data-field');
     const ex = state.draft.exercises.find(e=>e.name===name);
     if(ex && ex.sets[idx]) ex.sets[idx][field] = el.value;
+    if(ex && ex.sets[idx] && /^reps(Left|Right)?$/.test(field)) stampSet(ex.sets[idx], state.draft);
     persistDraft(); updateScorePreview(); refreshWeightSuggestFor(name);
+  }));
+  /* Nach dem Eintragen (Feld verlassen) nachfragen, wenn seit dem letzten Satz über 5 min vergangen sind */
+  app.querySelectorAll('.set-input[data-ex]').forEach(el=>el.addEventListener('change', ()=>{
+    if(!state.draft || state.modal) return;
+    const ex = state.draft.exercises.find(e=>e.name===el.getAttribute('data-ex'));
+    const st = ex && ex.sets[+el.getAttribute('data-idx')];
+    if(!st || !st.gapAsk) return;
+    const mins = st.gapAsk;
+    askConfirm({ title:'Lange Pause?', message:`Seit deinem letzten Satz sind <b>${mins} Minuten</b> vergangen. Hast du so lange Pause gemacht oder hast du vergessen, den Satz einzutragen?`,
+      confirmLabel:'PAUSE GEMACHT', cancelLabel:'VERGESSEN',
+      onConfirm:()=>{ st.gapOk = true; delete st.gapAsk; persistDraft(); },
+      onCancel:()=>{ st.gapOk = false; delete st.gapAsk; persistDraft(); } });
   }));
   app.querySelectorAll('[data-move-up]').forEach(el=>el.addEventListener('click', ()=>{ const i = +el.getAttribute('data-move-up'); if(i > 0){ const arr = state.draft.exercises; [arr[i-1], arr[i]] = [arr[i], arr[i-1]]; persistDraft(); render(); } }));
   app.querySelectorAll('[data-move-down]').forEach(el=>el.addEventListener('click', ()=>{ const i = +el.getAttribute('data-move-down'); const arr = state.draft.exercises; if(i < arr.length-1){ [arr[i+1], arr[i]] = [arr[i], arr[i+1]]; persistDraft(); render(); } }));
