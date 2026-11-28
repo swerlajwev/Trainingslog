@@ -1369,8 +1369,8 @@ function cleanSessionForSave(draft){
      Ja → echte Zeit (max. 60 min). Nein / keine Antwort → Schätzwert 4,5 min, und direkt danach
      nachgetragene Sätze bekommen ebenfalls je 4,5 min (z.B. daheim nachgetragen).
    Optionaler Knopf "SATZ LOS" (Profil → Training): speichert den Satzbeginn (s) → echte Satzdauer.
-   Ohne Knopf wird pro Satz 1 min Satzdauer angenommen; der Rest zählt als Pause. */
-const GAP_ASK_MIN = 10, GAP_MAX_MIN = 60, GAP_QUICK_MIN = 40/60, SET_MIN = 1, EST_SET_MIN = 4.5;
+   Ohne Knopf wird pro Satz 1 min Satzdauer angenommen (einarmig L+R: 2 min); der Rest zählt als Pause. */
+const GAP_ASK_MIN = 10, GAP_MAX_MIN = 60, GAP_QUICK_MIN = 40/60, SET_MIN = 1, SET_MIN_ARM = 2, EST_SET_MIN = 4.5;
 function stampSet(st, draft){
   const filled = ['reps','repsLeft','repsRight'].some(k => String(st[k] ?? '').trim() !== '');
   if(filled && !st.t){
@@ -1392,20 +1392,21 @@ function sessionTimeStats(s){
   (s.exercises||[]).forEach(ex=>(ex.sets||[]).forEach(st=>{
     if(isCardioSet(st)) return;
     strength++;
-    if(st.t) pts.push({t:st.t, s:st.s || 0, ok:st.gapOk === true});
+    const arm = st.repsLeft !== undefined || st.repsRight !== undefined;
+    if(st.t) pts.push({t:st.t, s:st.s || 0, ok:st.gapOk === true, def: arm ? SET_MIN_ARM : SET_MIN});
   }));
   if(pts.length < 2) return null;
   pts.sort((a,b)=>a.t-b.t);
-  const setDur = (p, prevT) => (p.s && p.s > prevT && p.s < p.t) ? Math.min(5, Math.max(0.25, (p.t - p.s) / 60000)) : SET_MIN;
+  const setDur = (p, prevT) => (p.s && p.s > prevT && p.s < p.t) ? Math.min(5, Math.max(0.25, (p.t - p.s) / 60000)) : p.def;
   let total = setDur(pts[0], 0), work = total, estMode = false;
   for(let i=1; i<pts.length; i++){
     const gap = (pts[i].t - pts[i-1].t) / 60000;
     if(gap > GAP_ASK_MIN){
       if(pts[i].ok){ total += Math.min(gap, GAP_MAX_MIN); estMode = false; work += setDur(pts[i], pts[i-1].t); }
-      else { total += EST_SET_MIN; estMode = true; work += SET_MIN; }
+      else { total += EST_SET_MIN; estMode = true; work += pts[i].def; }
     } else if(gap < GAP_QUICK_MIN){
       if(estMode){ total += EST_SET_MIN; } // nachgetragen nach einer Lücke (z.B. daheim)
-      work += SET_MIN;                       // Satz zählt, Zeit steckt schon im gemessenen Abstand
+      work += pts[i].def;                    // Satz zählt, Zeit steckt schon im gemessenen Abstand
     } else { total += gap; estMode = false; work += setDur(pts[i], pts[i-1].t); }
   }
   const miss = Math.max(0, strength - pts.length);
@@ -1452,17 +1453,73 @@ function restTimerText(){
   return 'BEREIT';
 }
 function renderRestBar(accent){
-  const d = state.draft; if(!d) return '';
+  const d = state.draft; if(!d) return `<div id="restBar" style="display:none;"></div>`;
   const on = setStartBtnOn(), last = lastStampOf(d);
-  if(!last && !on) return '';
+  if(!last && !on) return `<div id="restBar" data-accent="${accent}" style="display:none;"></div>`;
   const running = d.setStart && d.setStart > last;
   const btn = !on ? '' : running
     ? `<button class="btn-outline mono" data-set-start-cancel="1" style="width:auto;padding:.45rem .8rem;font-size:.62rem;">ABBRECHEN</button>`
     : `<button class="btn-primary" data-set-start="1" style="width:auto;padding:.5rem 1rem;font-size:.72rem;background:${accent};">SATZ LOS</button>`;
-  return `<div id="restBar" style="position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.6rem .8rem;margin:0 0 1rem;background:#0a0a0b;border:1px solid var(--border);">
+  return `<div id="restBar" data-accent="${accent}" style="position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.6rem .8rem;margin:0 0 1rem;background:#0a0a0b;border:1px solid var(--border);">
     <span id="restTimer" class="mono" style="font-size:.95rem;letter-spacing:.12em;color:${running?accent:'var(--text)'};">${restTimerText()}</span>${btn}</div>`;
 }
+function refreshRestBar(){
+  const bar = document.getElementById('restBar');
+  if(!bar || state.view !== 'session') return;
+  const html = renderRestBar(bar.getAttribute('data-accent') || 'var(--lime)');
+  bar.outerHTML = html;
+}
+document.addEventListener('click', e=>{
+  const go = e.target.closest('[data-set-start]'), stop = e.target.closest('[data-set-start-cancel]');
+  if(!(go || stop) || !state.draft) return;
+  if(go) state.draft.setStart = Date.now(); else delete state.draft.setStart;
+  persistDraft(); refreshRestBar(); updateRestNotif();
+});
 setInterval(()=>{ const el = document.getElementById('restTimer'); if(el && state.view === 'session') el.textContent = restTimerText(); }, 1000);
+/* ===== Pausen-Benachrichtigung =====
+   Zeigt "PAUSE seit hh:mm" (bzw. "SATZ LÄUFT seit hh:mm") als Benachrichtigung, mit Knopf SATZ LOS,
+   wenn der Satz-los-Knopf im Profil an ist. Eine live laufende Sekundenanzeige ist in Web-Apps nicht möglich. */
+const REST_TAG = 'trainingslog-rest';
+function restNotifOn(){ const p = state.profile || {}; return String(p.restNotif) === '1'; }
+function hhmm(t){ return new Date(t).toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit'}); }
+function swReg(){ return ('serviceWorker' in navigator) ? navigator.serviceWorker.ready : Promise.reject(); }
+function updateRestNotif(){
+  if(!restNotifOn() || !('Notification' in window) || Notification.permission !== 'granted') return;
+  const d = state.draft; if(!d) return closeRestNotif();
+  const last = lastStampOf(d);
+  const running = d.setStart && d.setStart > last;
+  if(!last && !running) return closeRestNotif();
+  let lastName = '';
+  (d.exercises||[]).forEach(ex=>(ex.sets||[]).forEach((o,i)=>{ if(o.t === last) lastName = `${ex.name} · Satz ${i+1}`; }));
+  const title = running ? `SATZ LÄUFT seit ${hhmm(d.setStart)}` : `PAUSE seit ${hhmm(last)}`;
+  const body = running ? 'Wiederholungen nach dem Satz in der App eintragen.' : (lastName ? 'Letzter Satz: ' + lastName : '');
+  const actions = (!running && setStartBtnOn()) ? [{action:'setstart', title:'SATZ LOS'}] : [];
+  swReg().then(reg=>reg.showNotification(title, { body, tag: REST_TAG, renotify: false, silent: true, actions, icon: './icon-192.png', badge: './icon-192.png', data: { last } })).catch(()=>{});
+}
+function closeRestNotif(){ swReg().then(reg=>reg.getNotifications({tag: REST_TAG})).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{}); }
+function applyRemoteSetStart(t){
+  const d = state.draft; if(!d || !t) return;
+  if(t > lastStampOf(d) && !(d.setStart && d.setStart > lastStampOf(d))){ d.setStart = t; persistDraft(); refreshRestBar(); }
+  updateRestNotif();
+}
+/* SATZ LOS aus der Benachrichtigung: kommt als Nachricht vom Service Worker oder liegt im Cache, falls die App zu war */
+function readPendingSetStart(){
+  if(!('caches' in window)) return;
+  caches.open('trainingslog-pending').then(c=>c.match('./pending-setstart').then(r=>{ if(!r) return; return r.text().then(txt=>{ c.delete('./pending-setstart'); applyRemoteSetStart(+txt); }); })).catch(()=>{});
+}
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.addEventListener('message', e=>{ if(e.data && e.data.type === 'setstart'){ applyRemoteSetStart(e.data.t); caches.open('trainingslog-pending').then(c=>c.delete('./pending-setstart')).catch(()=>{}); } });
+}
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState === 'visible') readPendingSetStart(); });
+function setRestNotif(on){
+  if(!on){ state.profile.restNotif = '0'; saveProfile(state.profile); closeRestNotif(); render(); return; }
+  if(!('Notification' in window)){ showToast('BENACHRICHTIGUNGEN WERDEN HIER NICHT UNTERSTÜTZT'); return; }
+  Notification.requestPermission().then(perm=>{
+    if(perm === 'granted'){ state.profile.restNotif = '1'; saveProfile(state.profile); showToast('BENACHRICHTIGUNG AN'); updateRestNotif(); }
+    else { state.profile.restNotif = '0'; saveProfile(state.profile); showToast('BENACHRICHTIGUNGEN BLOCKIERT – IN DEN HANDY-EINSTELLUNGEN ERLAUBEN'); }
+    render();
+  });
+}
 function restoreDraft(){ try{ const raw = localStorage.getItem(DRAFT_KEY); if(raw){ state.draft = JSON.parse(raw); if(state.draft.energyZucker === undefined) state.draft.energyZucker = true; } }catch(e){} }
 function newDraft(key){ return {id:uid(),date:toNoonIso(new Date()),startedAt:Date.now(),dayType:key,preWorkout:false,preWorkoutCaffeine:true,energy:false,energyZucker:true,mood:null,energyLevel:50,food:'',exercises:[]}; }
 
@@ -2623,6 +2680,7 @@ function renderProfile(){
     <div class="field-row" style="flex-wrap:wrap;"><div><div class="f-lbl">Wiederholungs-Ziel</div><div class="f-sub">für den Gewichts-Vorschlag</div></div>${seg('repRange', ts.repMin+'-'+ts.repMax, [['6-10','6–10'],['8-12','8–12'],['10-15','10–15']])}</div>
     <div class="field-row" style="flex-wrap:wrap;"><div><div class="f-lbl">Steigerung</div><div class="f-sub">Auto: ≤20 kg → 2 · ≤40 kg → 2,5 · sonst 5</div></div>${seg('increment', ts.increment, [['auto','AUTO'],['1','1'],['2','2'],['2.5','2,5'],['5','5']])}</div>
     <div class="field-row" style="flex-wrap:wrap;"><div><div class="f-lbl">Knopf „Satz los"</div><div class="f-sub">vor jedem Satz tippen → genaue Satz- und Pausenzeit</div></div>${seg('setStartBtn', String(p.setStartBtn)==='1'?'1':'0', [['0','AUS'],['1','AN']])}</div>
+    <div class="field-row" style="flex-wrap:wrap;"><div><div class="f-lbl">Pausen-Benachrichtigung</div><div class="f-sub">zeigt, seit wann die Pause läuft${String(p.setStartBtn)==='1'?', mit Knopf SATZ LOS':''}</div></div>${seg('restNotif', String(p.restNotif)==='1'?'1':'0', [['0','AUS'],['1','AN']])}</div>
     <div class="mono" style="font-size:.62rem;color:var(--text-faint);line-height:1.6;margin-top:.7rem;">
       <span style="color:var(--lime);">So rechnet der Vorschlag:</span> Schaffst du in allen Sätzen am Arbeitsgewicht ${ts.repMax} Wdh → nächstes Mal mehr Gewicht.
       Unter ${ts.repMin} Wdh (2× in Folge oder deutlich darunter) → weniger Gewicht. Sonst: Gewicht halten und 1 Wdh mehr schaffen.
@@ -3330,7 +3388,7 @@ function attachListeners(){
     const name = el.getAttribute('data-ex'); const idx = +el.getAttribute('data-idx'); const field = el.getAttribute('data-field');
     const ex = state.draft.exercises.find(e=>e.name===name);
     if(ex && ex.sets[idx]) ex.sets[idx][field] = el.value;
-    if(ex && ex.sets[idx] && /^reps(Left|Right)?$/.test(field)) stampSet(ex.sets[idx], state.draft);
+    if(ex && ex.sets[idx] && /^reps(Left|Right)?$/.test(field)){ const hadT = ex.sets[idx].t; stampSet(ex.sets[idx], state.draft); if(ex.sets[idx].t !== hadT){ refreshRestBar(); updateRestNotif(); } }
     persistDraft(); updateScorePreview(); refreshWeightSuggestFor(name);
   }));
   /* Nach dem Eintragen (Feld verlassen) nachfragen, wenn seit dem letzten Satz über 10 min vergangen sind */
@@ -3341,8 +3399,6 @@ function attachListeners(){
     if(!st || !st.gapAsk) return;
     askLongGap(st);
   }));
-  app.querySelectorAll('[data-set-start]').forEach(el=>el.addEventListener('click', ()=>{ if(!state.draft) return; state.draft.setStart = Date.now(); persistDraft(); render(); }));
-  app.querySelectorAll('[data-set-start-cancel]').forEach(el=>el.addEventListener('click', ()=>{ if(!state.draft) return; delete state.draft.setStart; persistDraft(); render(); }));
   app.querySelectorAll('[data-move-up]').forEach(el=>el.addEventListener('click', ()=>{ const i = +el.getAttribute('data-move-up'); if(i > 0){ const arr = state.draft.exercises; [arr[i-1], arr[i]] = [arr[i], arr[i-1]]; persistDraft(); render(); } }));
   app.querySelectorAll('[data-move-down]').forEach(el=>el.addEventListener('click', ()=>{ const i = +el.getAttribute('data-move-down'); const arr = state.draft.exercises; if(i < arr.length-1){ [arr[i+1], arr[i]] = [arr[i], arr[i+1]]; persistDraft(); render(); } }));
   app.querySelectorAll('[data-finish]').forEach(el=>el.addEventListener('click', ()=>{
@@ -3351,7 +3407,7 @@ function attachListeners(){
       if(!clean.exercises.length){ showToast('NOCH KEINE WERTE EINGETRAGEN'); return; }
       state.sessions = [clean, ...state.sessions].sort((a,b)=> new Date(b.date) - new Date(a.date)); saveSessions(state.sessions); { const gm = sessionGymMin(clean); showToast(gm ? `SESSION GESPEICHERT · ${gm} MIN` : 'SESSION GESPEICHERT'); }
     }
-    state.draft=null; state.view='home'; render();
+    state.draft=null; state.view='home'; closeRestNotif(); render();
   }));
   app.querySelectorAll('[data-editday-name]').forEach(el=>el.addEventListener('input', ()=>{ state.editDay.name = el.value; const btn = app.querySelector('[data-editday-save]'); if(btn) btn.disabled = !el.value.trim(); }));
   app.querySelectorAll('[data-editday-short]').forEach(el=>el.addEventListener('input', ()=>{ state.editDay.short = el.value; }));
@@ -3397,6 +3453,8 @@ function attachListeners(){
   app.querySelectorAll('[data-pf-set]').forEach(el=>el.addEventListener('click', ()=>{
     const f = el.getAttribute('data-pf-set'), v = el.getAttribute('data-val');
     if(f === 'repRange'){ const [a,b] = v.split('-'); state.profile.repMin = +a; state.profile.repMax = +b; }
+    else if(f === 'restNotif'){ setRestNotif(v === '1'); return; }
+    else if(f === 'setStartBtn'){ state.profile[f] = v; if(v === '1' && String(state.profile.restNotif) !== '1'){ saveProfile(state.profile); setRestNotif(true); return; } if(v !== '1') updateRestNotif(); }
     else state.profile[f] = v;
     saveProfile(state.profile); render();
   }));
@@ -3486,6 +3544,7 @@ if(draftIsFresh(state.draft) || (state.resumeWanted && draftHasContent(state.dra
   state.view = 'session';
 }
 render();
+readPendingSetStart();
 if(fbEnabled){
   fbAuth.getRedirectResult().catch(err=>{ state.authForm.error = fbErrorMsg(err); });
   fbAuth.onAuthStateChanged(user=>{

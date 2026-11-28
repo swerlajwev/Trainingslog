@@ -1,4 +1,4 @@
-const CACHE = "trainingslog-v54";
+const CACHE = "trainingslog-v56";
 const ASSETS = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {
@@ -8,7 +8,7 @@ self.addEventListener("install", (e) => {
 
 self.addEventListener("activate", (e) => {
   e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith("trainingslog-") && k !== CACHE).map((k) => caches.delete(k))))
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith("trainingslog-v") && k !== CACHE).map((k) => caches.delete(k))))
   );
   self.clients.claim();
 });
@@ -31,4 +31,36 @@ self.addEventListener("fetch", (e) => {
       return cached || fetchPromise;
     })
   );
+});
+
+/* ===== Pausen-Benachrichtigung ===== */
+const REST_TAG = "trainingslog-rest";
+const hhmm = (t) => new Date(t).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Vienna" });
+
+self.addEventListener("notificationclick", (e) => {
+  const n = e.notification;
+  if (e.action === "setstart") {
+    const t = Date.now();
+    e.waitUntil((async () => {
+      // falls die App gerade zu ist: im Cache merken, die App holt es beim Öffnen ab
+      const c = await caches.open("trainingslog-pending");
+      await c.put("./pending-setstart", new Response(String(t)));
+      const list = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      list.forEach((cl) => cl.postMessage({ type: "setstart", t }));
+      n.close();
+      await self.registration.showNotification("SATZ LÄUFT seit " + hhmm(t), {
+        body: "Wiederholungen nach dem Satz in der App eintragen.",
+        tag: REST_TAG, renotify: false, silent: true, actions: [],
+        icon: "./icon-192.png", badge: "./icon-192.png"
+      });
+    })());
+    return;
+  }
+  // Tippen auf die Benachrichtigung: App öffnen
+  n.close();
+  e.waitUntil((async () => {
+    const list = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const cl of list) { if ("focus" in cl) return cl.focus(); }
+    if (self.clients.openWindow) return self.clients.openWindow("./");
+  })());
 });
