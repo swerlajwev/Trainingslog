@@ -1363,21 +1363,73 @@ function cleanSessionForSave(draft){
 }
 /* ================= ZEITMESSUNG =================
    Jeder Kraftsatz bekommt beim ersten Eintragen der Wiederholungen einen Zeitstempel (t).
-   Beim Speichern wird daraus die Gym-Dauer berechnet. Abstände unter 40 s (nachgetragen) werden
-   durch Schätzwerte ersetzt: gleiche Übung 1 min Satz + 3,5 min Pause, Übungswechsel 1 min Satz + 1,5 min Pause.
-   Abstände bis 15 min zählen immer als echte Zeit (normale Pausen inkl. Satz und Eintippen).
-   Abstände über 15 min: Die App fragt nach (auch nach dem Neuladen erneut).
-   "Pause gemacht" → echte Zeit (max. 60 min), "Vergessen" → Schätzwert. */
-const GAP_ASK_MIN = 15, GAP_MAX_MIN = 60;
-/* Trainingsdauer für die Anzeige: nur wenn mindestens 2 Sätze einen Zeitstempel haben (ältere Sessions: keine Anzeige). */
-function sessionGymMin(s){
-  if(!s) return null;
-  let n = 0; (s.exercises||[]).forEach(ex=>(ex.sets||[]).forEach(st=>{ if(st.t && !isCardioSet(st)) n++; }));
-  if(n < 2) return null;
-  const c = measureSession(JSON.parse(JSON.stringify(s)));
-  return c.gymMin || null;
+   Dauer = echte Uhrzeit vom ersten bis zum letzten Eintrag (+1 min für den ersten Satz).
+   Nachgetragene Sätze (Abstand unter 40 s) kosten keine Extrazeit – ihre Zeit ist schon gemessen.
+   Abstände über 10 min: Die App fragt "Warst du die ganze Zeit im Gym?" (auch nach dem Neuladen erneut).
+     Ja → echte Zeit (max. 60 min). Nein / keine Antwort → Schätzwert 4,5 min, und direkt danach
+     nachgetragene Sätze bekommen ebenfalls je 4,5 min (z.B. daheim nachgetragen).
+   Optionaler Knopf "SATZ LOS" (Profil → Training): speichert den Satzbeginn (s) → echte Satzdauer.
+   Ohne Knopf wird pro Satz 1 min Satzdauer angenommen; der Rest zählt als Pause. */
+const GAP_ASK_MIN = 10, GAP_MAX_MIN = 60, GAP_QUICK_MIN = 40/60, SET_MIN = 1, EST_SET_MIN = 4.5;
+function stampSet(st, draft){
+  const filled = ['reps','repsLeft','repsRight'].some(k => String(st[k] ?? '').trim() !== '');
+  if(filled && !st.t){
+    st.t = Date.now();
+    let prev = 0;
+    if(draft) (draft.exercises||[]).forEach(ex=>(ex.sets||[]).forEach(o=>{ if(o !== st && o.t && o.t < st.t && o.t > prev) prev = o.t; }));
+    if(draft && draft.setStart && draft.setStart > prev && draft.setStart < st.t) st.s = draft.setStart;
+    if(draft) delete draft.setStart;
+    const gap = prev ? (st.t - prev) / 60000 : 0;
+    if(gap > GAP_ASK_MIN) st.gapAsk = Math.round(gap);
+  }
+  if(!filled){ delete st.t; delete st.s; delete st.gapAsk; delete st.gapOk; }
 }
-/* Offene Nachfrage (z.B. nach Neuladen) erneut stellen; alte Nachfragen unter der neuen Grenze still entfernen. */
+function lastStampOf(d){ let last = 0; (d && d.exercises||[]).forEach(ex=>(ex.sets||[]).forEach(o=>{ if(o.t && o.t > last) last = o.t; })); return last; }
+/* Dauer, Pause gesamt, Ø Pause (Minuten). null, wenn weniger als 2 Sätze einen Zeitstempel haben. */
+function sessionTimeStats(s){
+  if(!s) return null;
+  const pts = []; let strength = 0;
+  (s.exercises||[]).forEach(ex=>(ex.sets||[]).forEach(st=>{
+    if(isCardioSet(st)) return;
+    strength++;
+    if(st.t) pts.push({t:st.t, s:st.s || 0, ok:st.gapOk === true});
+  }));
+  if(pts.length < 2) return null;
+  pts.sort((a,b)=>a.t-b.t);
+  const setDur = (p, prevT) => (p.s && p.s > prevT && p.s < p.t) ? Math.min(5, Math.max(0.25, (p.t - p.s) / 60000)) : SET_MIN;
+  let total = setDur(pts[0], 0), work = total, estMode = false;
+  for(let i=1; i<pts.length; i++){
+    const gap = (pts[i].t - pts[i-1].t) / 60000;
+    if(gap > GAP_ASK_MIN){
+      if(pts[i].ok){ total += Math.min(gap, GAP_MAX_MIN); estMode = false; work += setDur(pts[i], pts[i-1].t); }
+      else { total += EST_SET_MIN; estMode = true; work += SET_MIN; }
+    } else if(gap < GAP_QUICK_MIN){
+      if(estMode){ total += EST_SET_MIN; } // nachgetragen nach einer Lücke (z.B. daheim)
+      work += SET_MIN;                       // Satz zählt, Zeit steckt schon im gemessenen Abstand
+    } else { total += gap; estMode = false; work += setDur(pts[i], pts[i-1].t); }
+  }
+  const miss = Math.max(0, strength - pts.length);
+  total += miss * EST_SET_MIN; work += miss * SET_MIN;
+  const count = pts.length + miss;
+  const rest = Math.max(0, total - work);
+  return { total: Math.round(total), rest: Math.round(rest), avg: count > 1 ? rest / (count - 1) : 0 };
+}
+function sessionGymMin(s){ const t = sessionTimeStats(s); return t ? t.total : null; }
+function fmtMinSec(m){ const sec = Math.max(0, Math.round(m * 60)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); }
+function measureSession(s){
+  delete s.gymMin; delete s.gymMeasured; delete s.setStart;
+  (s.exercises||[]).forEach(ex=>(ex.sets||[]).forEach(st=>{ delete st.gapAsk; }));
+  const ts = sessionTimeStats(s);
+  if(ts){ s.gymMin = ts.total; s.gymRestMin = ts.rest; s.gymMeasured = true; }
+  return s;
+}
+/* Offene Nachfrage (z.B. nach Neuladen) erneut stellen; Nachfragen unter der Grenze still entfernen. */
+function askLongGap(st){
+  askConfirm({ title:'Lange Pause?', message:`Seit deinem letzten Satz sind <b>${st.gapAsk} Minuten</b> vergangen. Warst du die ganze Zeit im Gym?`,
+    confirmLabel:'JA, PAUSE', cancelLabel:'NEIN, WAR WEG',
+    onConfirm:()=>{ st.gapOk = true; delete st.gapAsk; persistDraft(); },
+    onCancel:()=>{ st.gapOk = false; delete st.gapAsk; persistDraft(); } });
+}
 function checkPendingGapAsk(){
   if(state.view !== 'session' || !state.draft || state.modal) return;
   let pending = null, changed = false;
@@ -1388,49 +1440,29 @@ function checkPendingGapAsk(){
   }));
   if(changed) persistDraft(true);
   if(!pending) return;
-  const st = pending, mins = st.gapAsk;
-  setTimeout(()=>{
-    if(state.modal || state.view !== 'session') return;
-    askConfirm({ title:'Lange Pause?', message:`Seit deinem letzten Satz sind <b>${mins} Minuten</b> vergangen. Hast du so lange Pause gemacht oder hast du vergessen, den Satz einzutragen?`,
-      confirmLabel:'PAUSE GEMACHT', cancelLabel:'VERGESSEN',
-      onConfirm:()=>{ st.gapOk = true; delete st.gapAsk; persistDraft(); },
-      onCancel:()=>{ st.gapOk = false; delete st.gapAsk; persistDraft(); } });
-  }, 0);
+  setTimeout(()=>{ if(!state.modal && state.view === 'session' && pending.gapAsk) askLongGap(pending); }, 0);
 }
-function stampSet(st, draft){
-  const filled = ['reps','repsLeft','repsRight'].some(k => String(st[k] ?? '').trim() !== '');
-  if(filled && !st.t){
-    st.t = Date.now();
-    let prev = 0;
-    if(draft) (draft.exercises||[]).forEach(ex=>(ex.sets||[]).forEach(o=>{ if(o !== st && o.t && o.t < st.t && o.t > prev) prev = o.t; }));
-    const gap = prev ? (st.t - prev) / 60000 : 0;
-    if(gap > GAP_ASK_MIN) st.gapAsk = Math.round(gap);
-  }
-  if(!filled){ delete st.t; delete st.gapAsk; delete st.gapOk; }
+/* Pausen-Timer (live) + optionaler Knopf SATZ LOS */
+function setStartBtnOn(){ const p = state.profile || {}; return String(p.setStartBtn) === '1'; }
+function restTimerText(){
+  const d = state.draft; if(!d) return '';
+  const now = Date.now(), last = lastStampOf(d);
+  if(d.setStart && d.setStart > last) return 'SATZ LÄUFT ' + fmtMinSec((now - d.setStart) / 60000);
+  if(last) return 'PAUSE ' + fmtMinSec((now - last) / 60000);
+  return 'BEREIT';
 }
-function measureSession(s){
-  delete s.gymMin; delete s.gymMeasured;
-  const pts = []; let strength = 0;
-  (s.exercises||[]).forEach((ex, ei)=>(ex.sets||[]).forEach(st=>{
-    if(isCardioSet(st)) return;
-    strength++;
-    if(st.t) pts.push({t:st.t, ei, ok:st.gapOk === true});
-    delete st.gapAsk;
-  }));
-  if(!strength) return s;
-  pts.sort((a,b)=>a.t-b.t);
-  let min = 1, real = 0;
-  for(let i=1; i<pts.length; i++){
-    const gap = (pts[i].t - pts[i-1].t) / 60000;
-    const longOk = gap > GAP_ASK_MIN && pts[i].ok && gap <= GAP_MAX_MIN;
-    if((gap >= 40/60 && gap <= GAP_ASK_MIN) || longOk){ min += gap; real++; }
-    else min += pts[i].ei === pts[i-1].ei ? 4.5 : 2.5;
-  }
-  min += Math.max(0, strength - Math.max(1, pts.length)) * 4.5;
-  s.gymMin = Math.round(min);
-  s.gymMeasured = pts.length >= 2 && real / (strength - 1) >= 0.5;
-  return s;
+function renderRestBar(accent){
+  const d = state.draft; if(!d) return '';
+  const on = setStartBtnOn(), last = lastStampOf(d);
+  if(!last && !on) return '';
+  const running = d.setStart && d.setStart > last;
+  const btn = !on ? '' : running
+    ? `<button class="btn-outline mono" data-set-start-cancel="1" style="width:auto;padding:.45rem .8rem;font-size:.62rem;">ABBRECHEN</button>`
+    : `<button class="btn-primary" data-set-start="1" style="width:auto;padding:.5rem 1rem;font-size:.72rem;background:${accent};">SATZ LOS</button>`;
+  return `<div id="restBar" style="position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.6rem .8rem;margin:0 0 1rem;background:#0a0a0b;border:1px solid var(--border);">
+    <span id="restTimer" class="mono" style="font-size:.95rem;letter-spacing:.12em;color:${running?accent:'var(--text)'};">${restTimerText()}</span>${btn}</div>`;
 }
+setInterval(()=>{ const el = document.getElementById('restTimer'); if(el && state.view === 'session') el.textContent = restTimerText(); }, 1000);
 function restoreDraft(){ try{ const raw = localStorage.getItem(DRAFT_KEY); if(raw){ state.draft = JSON.parse(raw); if(state.draft.energyZucker === undefined) state.draft.energyZucker = true; } }catch(e){} }
 function newDraft(key){ return {id:uid(),date:toNoonIso(new Date()),startedAt:Date.now(),dayType:key,preWorkout:false,preWorkoutCaffeine:true,energy:false,energyZucker:true,mood:null,energyLevel:50,food:'',exercises:[]}; }
 
@@ -2590,6 +2622,7 @@ function renderProfile(){
     <div class="field-row"><div><div class="f-lbl">Wochenziel</div><div class="f-sub">Trainingstage pro Woche (Streak)</div></div>${seg('weekGoal', ts.weekGoal, [[1,'1'],[2,'2'],[3,'3'],[4,'4'],[5,'5'],[6,'6'],[7,'7']])}</div>
     <div class="field-row" style="flex-wrap:wrap;"><div><div class="f-lbl">Wiederholungs-Ziel</div><div class="f-sub">für den Gewichts-Vorschlag</div></div>${seg('repRange', ts.repMin+'-'+ts.repMax, [['6-10','6–10'],['8-12','8–12'],['10-15','10–15']])}</div>
     <div class="field-row" style="flex-wrap:wrap;"><div><div class="f-lbl">Steigerung</div><div class="f-sub">Auto: ≤20 kg → 2 · ≤40 kg → 2,5 · sonst 5</div></div>${seg('increment', ts.increment, [['auto','AUTO'],['1','1'],['2','2'],['2.5','2,5'],['5','5']])}</div>
+    <div class="field-row" style="flex-wrap:wrap;"><div><div class="f-lbl">Knopf „Satz los"</div><div class="f-sub">vor jedem Satz tippen → genaue Satz- und Pausenzeit</div></div>${seg('setStartBtn', String(p.setStartBtn)==='1'?'1':'0', [['0','AUS'],['1','AN']])}</div>
     <div class="mono" style="font-size:.62rem;color:var(--text-faint);line-height:1.6;margin-top:.7rem;">
       <span style="color:var(--lime);">So rechnet der Vorschlag:</span> Schaffst du in allen Sätzen am Arbeitsgewicht ${ts.repMax} Wdh → nächstes Mal mehr Gewicht.
       Unter ${ts.repMin} Wdh (2× in Folge oder deutlich darunter) → weniger Gewicht. Sonst: Gewicht halten und 1 Wdh mehr schaffen.
@@ -2864,6 +2897,7 @@ function renderSession(){
     ${preToggle}${preSub}${energySub}
     ${moodRow}${energyRow}${foodRow}
     ${(d.exercises.length===0 && lastSession) ? `<button class="btn-outline mono" data-copy-last="1" style="margin-bottom:1rem;">${ICON.history} LETZTE SESSION ÜBERNEHMEN</button>` : ''}
+    ${renderRestBar(day.accent)}
     ${renderSessionPoolBlock(day, d, stats, active)}
     <div id="ex-list-container">${exCards}</div>
     ${renderSessionPoolBlock(day, d, stats, active)}
@@ -2896,7 +2930,7 @@ function historyRowHtml(s, DAYS, bestMap){
       <div class="hist-top">
         <div class="hist-left">
           <div class="hist-date"><div class="hist-wd mono">${fmtWd(s.date)}</div><div class="hist-d mono">${fmtDate(s.date)}</div></div>
-          <div><div class="tag mono" style="color:${day.accent}">${day.short}${isBest?' ★':''}${isTest?' <span class="test-badge">TEST</span>':''}</div><div style="font-size:.9rem;color:var(--text-dim);">${s.exercises.length} Übungen${(()=>{ const gm = sessionGymMin(s); return gm ? ` <span class="mono" style="font-size:.7rem;color:var(--text-mute);">· ${gm} MIN</span>` : ''; })()}</div></div>
+          <div><div class="tag mono" style="color:${day.accent}">${day.short}${isBest?' ★':''}${isTest?' <span class="test-badge">TEST</span>':''}</div><div style="font-size:.9rem;color:var(--text-dim);">${s.exercises.length} Übungen${(()=>{ const ts = sessionTimeStats(s); return ts ? ` <span class="mono" style="font-size:.7rem;color:var(--text-mute);">· ${ts.total} MIN · Ø ${fmtMinSec(ts.avg)} PAUSE</span>` : ''; })()}</div></div>
         </div>
         <div class="hist-right">
           ${mood?`<span style="color:${mood.color};">${moodIconSvg(s.mood,18)}</span>`:''}
@@ -3058,7 +3092,7 @@ function renderModalOverlay(){
     const day = DAYS[s.dayType] || {label:'?',accent:'var(--text-mute)',short:'?'};
     const sc = computeScore(s);
     const tier = sc.overall != null ? getTier(Math.min(sc.overall,100)) : null;
-    return `<div class="modal-overlay" style="position:fixed;inset:0;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;z-index:300;padding:1.5rem;"><div class="frame" style="--accent:${day.accent};max-width:340px;width:100%;padding:1.3rem;background:#0a0a0b;"><span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span><div class="eyebrow mono" style="color:${day.accent};margin-bottom:.3rem;">${day.short} · ${fmtWd(s.date)} ${fmtDate(s.date)}</div><div class="display" style="font-size:1.2rem;margin-bottom:1rem;">${day.label}</div><div style="display:flex;justify-content:space-between;gap:1rem;margin-bottom:.9rem;"><div><div class="eyebrow mono" style="font-size:.55rem;">SCORE</div><div class="mono" style="font-size:1.3rem;color:${tier?tier.color:'var(--text)'};">${sc.overall!=null?sc.overall+'%':'–'}</div></div><div style="text-align:right;"><div class="eyebrow mono" style="font-size:.55rem;">VOLUMEN</div><div class="mono" style="font-size:1.3rem;">${Math.round(sc.vol).toLocaleString('de-DE')} kg</div></div></div>${(()=>{ const gm = sessionGymMin(s); return gm ? `<div style="display:flex;justify-content:space-between;margin:-.3rem 0 .9rem;"><span class="eyebrow mono" style="font-size:.55rem;">DAUER</span><span class="mono" style="font-size:.9rem;">${gm} MIN</span></div>` : ''; })()}<div style="display:flex;gap:.6rem;"><button class="btn-outline mono" data-modal-cancel="1" style="flex:1;font-size:.7rem;">SCHLIESSEN</button><button class="btn-primary" data-modal-open-session="1" style="flex:1;background:${day.accent};font-size:.75rem;">ZUR SESSION</button></div></div></div>`;
+    return `<div class="modal-overlay" style="position:fixed;inset:0;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;z-index:300;padding:1.5rem;"><div class="frame" style="--accent:${day.accent};max-width:340px;width:100%;padding:1.3rem;background:#0a0a0b;"><span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span><div class="eyebrow mono" style="color:${day.accent};margin-bottom:.3rem;">${day.short} · ${fmtWd(s.date)} ${fmtDate(s.date)}</div><div class="display" style="font-size:1.2rem;margin-bottom:1rem;">${day.label}</div><div style="display:flex;justify-content:space-between;gap:1rem;margin-bottom:.9rem;"><div><div class="eyebrow mono" style="font-size:.55rem;">SCORE</div><div class="mono" style="font-size:1.3rem;color:${tier?tier.color:'var(--text)'};">${sc.overall!=null?sc.overall+'%':'–'}</div></div><div style="text-align:right;"><div class="eyebrow mono" style="font-size:.55rem;">VOLUMEN</div><div class="mono" style="font-size:1.3rem;">${Math.round(sc.vol).toLocaleString('de-DE')} kg</div></div></div>${(()=>{ const ts = sessionTimeStats(s); if(!ts) return ''; const r = (l,v)=>`<div style="display:flex;justify-content:space-between;padding:.2rem 0;border-bottom:1px dashed var(--border);"><span class="eyebrow mono" style="font-size:.55rem;">${l}</span><span class="mono" style="font-size:.9rem;">${v}</span></div>`; return `<div style="margin:-.3rem 0 .9rem;">${r('DAUER', ts.total + ' MIN')}${r('PAUSE GESAMT', ts.rest + ' MIN')}${r('Ø PAUSE', fmtMinSec(ts.avg) + ' MIN')}</div>`; })()}<div style="display:flex;gap:.6rem;"><button class="btn-outline mono" data-modal-cancel="1" style="flex:1;font-size:.7rem;">SCHLIESSEN</button><button class="btn-primary" data-modal-open-session="1" style="flex:1;background:${day.accent};font-size:.75rem;">ZUR SESSION</button></div></div></div>`;
   }
   if(m.type === 'scan-preview'){
     const s = state.bodyScans[m.scanIndex];
@@ -3299,18 +3333,16 @@ function attachListeners(){
     if(ex && ex.sets[idx] && /^reps(Left|Right)?$/.test(field)) stampSet(ex.sets[idx], state.draft);
     persistDraft(); updateScorePreview(); refreshWeightSuggestFor(name);
   }));
-  /* Nach dem Eintragen (Feld verlassen) nachfragen, wenn seit dem letzten Satz über 5 min vergangen sind */
+  /* Nach dem Eintragen (Feld verlassen) nachfragen, wenn seit dem letzten Satz über 10 min vergangen sind */
   app.querySelectorAll('.set-input[data-ex]').forEach(el=>el.addEventListener('change', ()=>{
     if(!state.draft || state.modal) return;
     const ex = state.draft.exercises.find(e=>e.name===el.getAttribute('data-ex'));
     const st = ex && ex.sets[+el.getAttribute('data-idx')];
     if(!st || !st.gapAsk) return;
-    const mins = st.gapAsk;
-    askConfirm({ title:'Lange Pause?', message:`Seit deinem letzten Satz sind <b>${mins} Minuten</b> vergangen. Hast du so lange Pause gemacht oder hast du vergessen, den Satz einzutragen?`,
-      confirmLabel:'PAUSE GEMACHT', cancelLabel:'VERGESSEN',
-      onConfirm:()=>{ st.gapOk = true; delete st.gapAsk; persistDraft(); },
-      onCancel:()=>{ st.gapOk = false; delete st.gapAsk; persistDraft(); } });
+    askLongGap(st);
   }));
+  app.querySelectorAll('[data-set-start]').forEach(el=>el.addEventListener('click', ()=>{ if(!state.draft) return; state.draft.setStart = Date.now(); persistDraft(); render(); }));
+  app.querySelectorAll('[data-set-start-cancel]').forEach(el=>el.addEventListener('click', ()=>{ if(!state.draft) return; delete state.draft.setStart; persistDraft(); render(); }));
   app.querySelectorAll('[data-move-up]').forEach(el=>el.addEventListener('click', ()=>{ const i = +el.getAttribute('data-move-up'); if(i > 0){ const arr = state.draft.exercises; [arr[i-1], arr[i]] = [arr[i], arr[i-1]]; persistDraft(); render(); } }));
   app.querySelectorAll('[data-move-down]').forEach(el=>el.addEventListener('click', ()=>{ const i = +el.getAttribute('data-move-down'); const arr = state.draft.exercises; if(i < arr.length-1){ [arr[i+1], arr[i]] = [arr[i], arr[i+1]]; persistDraft(); render(); } }));
   app.querySelectorAll('[data-finish]').forEach(el=>el.addEventListener('click', ()=>{
