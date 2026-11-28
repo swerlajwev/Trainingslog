@@ -1365,9 +1365,38 @@ function cleanSessionForSave(draft){
    Jeder Kraftsatz bekommt beim ersten Eintragen der Wiederholungen einen Zeitstempel (t).
    Beim Speichern wird daraus die Gym-Dauer berechnet. Abstände unter 40 s (nachgetragen) werden
    durch Schätzwerte ersetzt: gleiche Übung 1 min Satz + 3,5 min Pause, Übungswechsel 1 min Satz + 1,5 min Pause.
-   Abstände über 5 min: Die App fragt nach. "Pause gemacht" → echte Zeit (max. 60 min),
-   "Vergessen" oder keine Antwort → Schätzwert. */
-const GAP_ASK_MIN = 5, GAP_MAX_MIN = 60;
+   Abstände bis 15 min zählen immer als echte Zeit (normale Pausen inkl. Satz und Eintippen).
+   Abstände über 15 min: Die App fragt nach (auch nach dem Neuladen erneut).
+   "Pause gemacht" → echte Zeit (max. 60 min), "Vergessen" → Schätzwert. */
+const GAP_ASK_MIN = 15, GAP_MAX_MIN = 60;
+/* Trainingsdauer für die Anzeige: nur wenn mindestens 2 Sätze einen Zeitstempel haben (ältere Sessions: keine Anzeige). */
+function sessionGymMin(s){
+  if(!s) return null;
+  let n = 0; (s.exercises||[]).forEach(ex=>(ex.sets||[]).forEach(st=>{ if(st.t && !isCardioSet(st)) n++; }));
+  if(n < 2) return null;
+  const c = measureSession(JSON.parse(JSON.stringify(s)));
+  return c.gymMin || null;
+}
+/* Offene Nachfrage (z.B. nach Neuladen) erneut stellen; alte Nachfragen unter der neuen Grenze still entfernen. */
+function checkPendingGapAsk(){
+  if(state.view !== 'session' || !state.draft || state.modal) return;
+  let pending = null, changed = false;
+  (state.draft.exercises||[]).forEach(ex=>(ex.sets||[]).forEach(st=>{
+    if(!st.gapAsk) return;
+    if(st.gapAsk <= GAP_ASK_MIN || st.gapOk !== undefined){ delete st.gapAsk; changed = true; return; }
+    if(!pending) pending = st;
+  }));
+  if(changed) persistDraft(true);
+  if(!pending) return;
+  const st = pending, mins = st.gapAsk;
+  setTimeout(()=>{
+    if(state.modal || state.view !== 'session') return;
+    askConfirm({ title:'Lange Pause?', message:`Seit deinem letzten Satz sind <b>${mins} Minuten</b> vergangen. Hast du so lange Pause gemacht oder hast du vergessen, den Satz einzutragen?`,
+      confirmLabel:'PAUSE GEMACHT', cancelLabel:'VERGESSEN',
+      onConfirm:()=>{ st.gapOk = true; delete st.gapAsk; persistDraft(); },
+      onCancel:()=>{ st.gapOk = false; delete st.gapAsk; persistDraft(); } });
+  }, 0);
+}
 function stampSet(st, draft){
   const filled = ['reps','repsLeft','repsRight'].some(k => String(st[k] ?? '').trim() !== '');
   if(filled && !st.t){
@@ -2867,7 +2896,7 @@ function historyRowHtml(s, DAYS, bestMap){
       <div class="hist-top">
         <div class="hist-left">
           <div class="hist-date"><div class="hist-wd mono">${fmtWd(s.date)}</div><div class="hist-d mono">${fmtDate(s.date)}</div></div>
-          <div><div class="tag mono" style="color:${day.accent}">${day.short}${isBest?' ★':''}${isTest?' <span class="test-badge">TEST</span>':''}</div><div style="font-size:.9rem;color:var(--text-dim);">${s.exercises.length} Übungen</div></div>
+          <div><div class="tag mono" style="color:${day.accent}">${day.short}${isBest?' ★':''}${isTest?' <span class="test-badge">TEST</span>':''}</div><div style="font-size:.9rem;color:var(--text-dim);">${s.exercises.length} Übungen${(()=>{ const gm = sessionGymMin(s); return gm ? ` <span class="mono" style="font-size:.7rem;color:var(--text-mute);">· ${gm} MIN</span>` : ''; })()}</div></div>
         </div>
         <div class="hist-right">
           ${mood?`<span style="color:${mood.color};">${moodIconSvg(s.mood,18)}</span>`:''}
@@ -3029,7 +3058,7 @@ function renderModalOverlay(){
     const day = DAYS[s.dayType] || {label:'?',accent:'var(--text-mute)',short:'?'};
     const sc = computeScore(s);
     const tier = sc.overall != null ? getTier(Math.min(sc.overall,100)) : null;
-    return `<div class="modal-overlay" style="position:fixed;inset:0;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;z-index:300;padding:1.5rem;"><div class="frame" style="--accent:${day.accent};max-width:340px;width:100%;padding:1.3rem;background:#0a0a0b;"><span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span><div class="eyebrow mono" style="color:${day.accent};margin-bottom:.3rem;">${day.short} · ${fmtWd(s.date)} ${fmtDate(s.date)}</div><div class="display" style="font-size:1.2rem;margin-bottom:1rem;">${day.label}</div><div style="display:flex;justify-content:space-between;gap:1rem;margin-bottom:.9rem;"><div><div class="eyebrow mono" style="font-size:.55rem;">SCORE</div><div class="mono" style="font-size:1.3rem;color:${tier?tier.color:'var(--text)'};">${sc.overall!=null?sc.overall+'%':'–'}</div></div><div style="text-align:right;"><div class="eyebrow mono" style="font-size:.55rem;">VOLUMEN</div><div class="mono" style="font-size:1.3rem;">${Math.round(sc.vol).toLocaleString('de-DE')} kg</div></div></div><div style="display:flex;gap:.6rem;"><button class="btn-outline mono" data-modal-cancel="1" style="flex:1;font-size:.7rem;">SCHLIESSEN</button><button class="btn-primary" data-modal-open-session="1" style="flex:1;background:${day.accent};font-size:.75rem;">ZUR SESSION</button></div></div></div>`;
+    return `<div class="modal-overlay" style="position:fixed;inset:0;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;z-index:300;padding:1.5rem;"><div class="frame" style="--accent:${day.accent};max-width:340px;width:100%;padding:1.3rem;background:#0a0a0b;"><span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span><div class="eyebrow mono" style="color:${day.accent};margin-bottom:.3rem;">${day.short} · ${fmtWd(s.date)} ${fmtDate(s.date)}</div><div class="display" style="font-size:1.2rem;margin-bottom:1rem;">${day.label}</div><div style="display:flex;justify-content:space-between;gap:1rem;margin-bottom:.9rem;"><div><div class="eyebrow mono" style="font-size:.55rem;">SCORE</div><div class="mono" style="font-size:1.3rem;color:${tier?tier.color:'var(--text)'};">${sc.overall!=null?sc.overall+'%':'–'}</div></div><div style="text-align:right;"><div class="eyebrow mono" style="font-size:.55rem;">VOLUMEN</div><div class="mono" style="font-size:1.3rem;">${Math.round(sc.vol).toLocaleString('de-DE')} kg</div></div></div>${(()=>{ const gm = sessionGymMin(s); return gm ? `<div style="display:flex;justify-content:space-between;margin:-.3rem 0 .9rem;"><span class="eyebrow mono" style="font-size:.55rem;">DAUER</span><span class="mono" style="font-size:.9rem;">${gm} MIN</span></div>` : ''; })()}<div style="display:flex;gap:.6rem;"><button class="btn-outline mono" data-modal-cancel="1" style="flex:1;font-size:.7rem;">SCHLIESSEN</button><button class="btn-primary" data-modal-open-session="1" style="flex:1;background:${day.accent};font-size:.75rem;">ZUR SESSION</button></div></div></div>`;
   }
   if(m.type === 'scan-preview'){
     const s = state.bodyScans[m.scanIndex];
@@ -3288,7 +3317,7 @@ function attachListeners(){
     if(state.draft && state.draft.exercises.length>0){
       const clean = cleanSessionForSave(state.draft);
       if(!clean.exercises.length){ showToast('NOCH KEINE WERTE EINGETRAGEN'); return; }
-      state.sessions = [clean, ...state.sessions].sort((a,b)=> new Date(b.date) - new Date(a.date)); saveSessions(state.sessions); showToast('SESSION GESPEICHERT');
+      state.sessions = [clean, ...state.sessions].sort((a,b)=> new Date(b.date) - new Date(a.date)); saveSessions(state.sessions); { const gm = sessionGymMin(clean); showToast(gm ? `SESSION GESPEICHERT · ${gm} MIN` : 'SESSION GESPEICHERT'); }
     }
     state.draft=null; state.view='home'; render();
   }));
@@ -3415,6 +3444,7 @@ function renderInner(){
   app.innerHTML += renderScanInfoOverlay();
   attachListeners();
   renderBottomNav();
+  checkPendingGapAsk();
 }
 
 /* ================= INIT ================= */
