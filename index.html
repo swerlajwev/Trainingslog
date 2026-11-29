@@ -1294,7 +1294,24 @@ function fbErrorMsg(err){
 }
 async function signInPersistent(email, password){ try{ await fbAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); }catch(e){} return fbAuth.signInWithEmailAndPassword(email, password); }
 async function registerPersistent(email, password){ try{ await fbAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); }catch(e){} return fbAuth.createUserWithEmailAndPassword(email, password); }
+/* ===== Android-App (Capacitor) ===== */
+const CAP = window.Capacitor;
+const IS_APP = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
+function nativeCall(plugin, method, opts){ return IS_APP ? CAP.nativePromise(plugin, method, opts || {}) : Promise.reject(new Error('keine App')); }
 function oauthSignIn(providerId){
+  if(IS_APP && fbEnabled){
+    if(providerId !== 'google'){ state.authForm.error = 'In der App geht nur Google oder E-Mail.'; render(); return; }
+    fbAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{})
+      .then(()=>nativeCall('FirebaseAuthentication', 'signInWithGoogle', {}))
+      .then(r=>{
+        const idToken = r && r.credential && r.credential.idToken;
+        if(!idToken) throw new Error('Google-Anmeldung abgebrochen.');
+        return fbAuth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(idToken));
+      })
+      .then(()=>{ state.authForm.error=''; state.view='home'; render(); })
+      .catch(err=>{ state.authForm.error = err && err.code ? fbErrorMsg(err) : ((err && err.message) || 'Google-Anmeldung fehlgeschlagen.'); render(); });
+    return;
+  }
   if(!fbEnabled){ state.authForm.error = 'Sync ist noch nicht eingerichtet.'; render(); return; }
   const provider = providerId === 'google' ? new firebase.auth.GoogleAuthProvider() : new firebase.auth.GithubAuthProvider();
   fbAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).then(()=>{
@@ -1484,6 +1501,18 @@ function restNotifOn(){ const p = state.profile || {}; return String(p.restNotif
 function hhmm(t){ return new Date(t).toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit'}); }
 function swReg(){ return ('serviceWorker' in navigator) ? navigator.serviceWorker.ready : Promise.reject(); }
 function updateRestNotif(){
+  if(IS_APP){
+    if(!restNotifOn()) return;
+    const d = state.draft; if(!d) return closeRestNotif();
+    const last = lastStampOf(d), running = d.setStart && d.setStart > last;
+    if(!last && !running) return closeRestNotif();
+    let lastName = '';
+    (d.exercises||[]).forEach(ex=>(ex.sets||[]).forEach((o,i)=>{ if(o.t === last) lastName = `${ex.name} · Satz ${i+1}`; }));
+    nativeCall('RestTimer', 'show', { mode: running ? 'set' : 'rest', since: running ? d.setStart : last,
+      body: running ? 'Wiederholungen nach dem Satz in der App eintragen.' : (lastName ? 'Letzter Satz: ' + lastName : ''),
+      button: setStartBtnOn() }).catch(()=>{});
+    return;
+  }
   if(!restNotifOn() || !('Notification' in window) || Notification.permission !== 'granted') return;
   const d = state.draft; if(!d) return closeRestNotif();
   const last = lastStampOf(d);
@@ -1496,7 +1525,7 @@ function updateRestNotif(){
   const actions = (!running && setStartBtnOn()) ? [{action:'setstart', title:'SATZ LOS'}] : [];
   swReg().then(reg=>reg.showNotification(title, { body, tag: REST_TAG, renotify: false, silent: true, actions, icon: './icon-192.png', badge: './icon-192.png', data: { last } })).catch(()=>{});
 }
-function closeRestNotif(){ swReg().then(reg=>reg.getNotifications({tag: REST_TAG})).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{}); }
+function closeRestNotif(){ if(IS_APP){ nativeCall('RestTimer','hide').catch(()=>{}); return; } swReg().then(reg=>reg.getNotifications({tag: REST_TAG})).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{}); }
 function applyRemoteSetStart(t){
   const d = state.draft; if(!d || !t) return;
   if(t > lastStampOf(d) && !(d.setStart && d.setStart > lastStampOf(d))){ d.setStart = t; persistDraft(); refreshRestBar(); }
@@ -1504,15 +1533,26 @@ function applyRemoteSetStart(t){
 }
 /* SATZ LOS aus der Benachrichtigung: kommt als Nachricht vom Service Worker oder liegt im Cache, falls die App zu war */
 function readPendingSetStart(){
+  if(IS_APP){ nativeCall('RestTimer','getPending').then(r=>{ if(r && r.t) applyRemoteSetStart(r.t); }).catch(()=>{}); return; }
   if(!('caches' in window)) return;
   caches.open('trainingslog-pending').then(c=>c.match('./pending-setstart').then(r=>{ if(!r) return; return r.text().then(txt=>{ c.delete('./pending-setstart'); applyRemoteSetStart(+txt); }); })).catch(()=>{});
 }
-if('serviceWorker' in navigator){
+if(IS_APP){ try{ CAP.addListener('RestTimer', 'setStart', d=>{ if(d && d.t){ applyRemoteSetStart(d.t); nativeCall('RestTimer','getPending').catch(()=>{}); } }); }catch(e){} }
+else if('serviceWorker' in navigator){
   navigator.serviceWorker.addEventListener('message', e=>{ if(e.data && e.data.type === 'setstart'){ applyRemoteSetStart(e.data.t); caches.open('trainingslog-pending').then(c=>c.delete('./pending-setstart')).catch(()=>{}); } });
 }
 document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState === 'visible') readPendingSetStart(); });
 function setRestNotif(on){
   if(!on){ state.profile.restNotif = '0'; saveProfile(state.profile); closeRestNotif(); render(); return; }
+  if(IS_APP){
+    nativeCall('RestTimer','requestPerm').then(r=>{
+      const ok = r && r.granted;
+      state.profile.restNotif = ok ? '1' : '0'; saveProfile(state.profile);
+      showToast(ok ? 'BENACHRICHTIGUNG AN' : 'BENACHRICHTIGUNGEN BLOCKIERT – IN DEN HANDY-EINSTELLUNGEN ERLAUBEN');
+      if(ok) updateRestNotif(); render();
+    }).catch(()=>{ showToast('BENACHRICHTIGUNG NICHT MÖGLICH'); });
+    return;
+  }
   if(!('Notification' in window)){ showToast('BENACHRICHTIGUNGEN WERDEN HIER NICHT UNTERSTÜTZT'); return; }
   Notification.requestPermission().then(perm=>{
     if(perm === 'granted'){ state.profile.restNotif = '1'; saveProfile(state.profile); showToast('BENACHRICHTIGUNG AN'); updateRestNotif(); }
@@ -3443,7 +3483,7 @@ function attachListeners(){
   app.querySelectorAll('[data-auth-login]').forEach(el=>el.addEventListener('click', ()=>{ if(!fbEnabled){ state.authForm.error = 'Sync ist noch nicht eingerichtet.'; render(); return; } const {email, password} = state.authForm; signInPersistent(email, password).then(()=>{ state.authForm.error=''; state.view='home'; render(); }).catch(err=>{ state.authForm.error = fbErrorMsg(err); render(); }); }));
   app.querySelectorAll('[data-auth-register]').forEach(el=>el.addEventListener('click', ()=>{ if(!fbEnabled){ state.authForm.error = 'Sync ist noch nicht eingerichtet.'; render(); return; } const {email, password} = state.authForm; registerPersistent(email, password).then(()=>{ state.authForm.error=''; state.view='home'; render(); }).catch(err=>{ state.authForm.error = fbErrorMsg(err); render(); }); }));
   app.querySelectorAll('[data-auth-google]').forEach(el=>el.addEventListener('click', ()=> oauthSignIn('google')));
-  app.querySelectorAll('[data-logout]').forEach(el=>el.addEventListener('click', ()=>{ if(fbAuth) fbAuth.signOut(); detachCloudSync(); authUser = null; state.view = 'auth'; render(); }));
+  app.querySelectorAll('[data-logout]').forEach(el=>el.addEventListener('click', ()=>{ if(fbAuth) fbAuth.signOut(); if(IS_APP) nativeCall('FirebaseAuthentication','signOut').catch(()=>{}); detachCloudSync(); authUser = null; state.view = 'auth'; render(); }));
   app.querySelectorAll('[data-profile-section-toggle]').forEach(el=>el.addEventListener('click', ()=>{ const k = el.getAttribute('data-profile-section-toggle'); state.profileExpanded[k] = !state.profileExpanded[k]; render(); }));
   app.querySelectorAll('[data-pf]').forEach(el=>el.addEventListener('change', ()=>{
     const f = el.getAttribute('data-pf'); state.profile[f] = el.value;
@@ -3555,7 +3595,7 @@ if(fbEnabled){
     render();
   });
 } else { authChecked = true; }
-if('serviceWorker' in navigator){
+if('serviceWorker' in navigator && !IS_APP){
   window.addEventListener('load', ()=>{ navigator.serviceWorker.register('./sw.js').catch(()=>{}); });
 }
 </script>
