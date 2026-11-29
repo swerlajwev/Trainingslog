@@ -549,6 +549,13 @@ function exportBackup(){
     customDays: loadCustomDays(), customPool: loadCustomPool(),
     exOverrides: loadExOverrides(), profile: loadProfile(),
     exportedAt: new Date().toISOString(), appVersion: 2 };
+  const cap = window.Capacitor;
+  if(cap && cap.isNativePlatform && cap.isNativePlatform()){
+    cap.nativePromise('FileSaver', 'save', { name: 'trainingslog-backup-' + new Date().toISOString().slice(0,10) + '.json', data: JSON.stringify(data, null, 2), mime: 'application/json' })
+      .then(function(){ showToast('In Downloads gespeichert'); })
+      .catch(function(e){ showToast('Speichern fehlgeschlagen – neueste App-Version installieren'); });
+    return;
+  }
   const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
