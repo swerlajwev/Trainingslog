@@ -1398,17 +1398,25 @@ const GAP_ASK_MIN = 10, GAP_MAX_MIN = 60, GAP_QUICK_MIN = 40/60, SET_MIN = 1, SE
 function stampSet(st, draft){
   const filled = ['reps','repsLeft','repsRight'].some(k => String(st[k] ?? '').trim() !== '');
   if(filled && !st.t){
-    st.t = Date.now();
+    /* Mit SATZ FERTIG beendete Sätze liegen in draft.setQ ({s: Beginn, e: Ende}) und bekommen ihre echte Zeit */
+    const q = draft && Array.isArray(draft.setQ) && draft.setQ.length ? draft.setQ.shift() : null;
+    st.t = q ? q.e : Date.now();
     let prev = 0;
     if(draft) (draft.exercises||[]).forEach(ex=>(ex.sets||[]).forEach(o=>{ if(o !== st && o.t && o.t < st.t && o.t > prev) prev = o.t; }));
-    if(draft && draft.setStart && draft.setStart > prev && draft.setStart < st.t) st.s = draft.setStart;
-    if(draft) delete draft.setStart;
+    if(q){ if(q.s && q.s > prev && q.s < st.t) st.s = q.s; if(!draft.setQ.length) delete draft.setQ; }
+    else {
+      if(draft && draft.setStart && draft.setStart > prev && draft.setStart < st.t) st.s = draft.setStart;
+      if(draft) delete draft.setStart;
+    }
     const gap = prev ? (st.t - prev) / 60000 : 0;
     if(gap > GAP_ASK_MIN) st.gapAsk = Math.round(gap);
   }
   if(!filled){ delete st.t; delete st.s; delete st.gapAsk; delete st.gapOk; }
 }
 function lastStampOf(d){ let last = 0; (d && d.exercises||[]).forEach(ex=>(ex.sets||[]).forEach(o=>{ if(o.t && o.t > last) last = o.t; })); return last; }
+/* Beginn der aktuellen Pause: letzter eingetragener Satz oder letzter mit SATZ FERTIG beendeter Satz */
+function restAnchor(d){ let a = lastStampOf(d); ((d && d.setQ) || []).forEach(q=>{ if(q.e > a) a = q.e; }); return a; }
+function setRunning(d){ return !!(d && d.setStart && d.setStart > restAnchor(d)); }
 /* Dauer, Pause gesamt, Ø Pause (Minuten). null, wenn weniger als 2 Sätze einen Zeitstempel haben. */
 function sessionTimeStats(s){
   if(!s) return null;
@@ -1442,7 +1450,7 @@ function sessionTimeStats(s){
 function sessionGymMin(s){ const t = sessionTimeStats(s); return t ? t.total : null; }
 function fmtMinSec(m){ const sec = Math.max(0, Math.round(m * 60)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); }
 function measureSession(s){
-  delete s.gymMin; delete s.gymMeasured; delete s.setStart;
+  delete s.gymMin; delete s.gymMeasured; delete s.setStart; delete s.setQ;
   (s.exercises||[]).forEach(ex=>(ex.sets||[]).forEach(st=>{ delete st.gapAsk; }));
   const ts = sessionTimeStats(s);
   if(ts){ s.gymMin = ts.total; s.gymRestMin = ts.rest; s.gymMeasured = true; }
@@ -1468,23 +1476,35 @@ function checkPendingGapAsk(){
   setTimeout(()=>{ if(!state.modal && state.view === 'session' && pending.gapAsk) askLongGap(pending); }, 0);
 }
 /* Pausen-Timer (live) + optionaler Knopf SATZ LOS */
+/* Höhe der Statusleiste: in der Android-App liegt die Seite darunter, die Timer-Leiste soll unter der Uhr beginnen */
+(function setTopInset(){
+  try{
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:fixed;top:0;height:0;padding-top:max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));visibility:hidden;';
+    document.documentElement.appendChild(probe);
+    const px = parseFloat(getComputedStyle(probe).paddingTop) || 0;
+    probe.remove();
+    const top = px > 0 ? px : (IS_APP ? 36 : 0);
+    document.documentElement.style.setProperty('--tl-top', top + 'px');
+  }catch(e){}
+})();
 function setStartBtnOn(){ const p = state.profile || {}; return String(p.setStartBtn) === '1'; }
 function restTimerText(){
   const d = state.draft; if(!d) return '';
-  const now = Date.now(), last = lastStampOf(d);
-  if(d.setStart && d.setStart > last) return 'SATZ LÄUFT ' + fmtMinSec((now - d.setStart) / 60000);
+  const now = Date.now(), last = restAnchor(d);
+  if(setRunning(d)) return 'SATZ LÄUFT ' + fmtMinSec((now - d.setStart) / 60000);
   if(last) return 'PAUSE ' + fmtMinSec((now - last) / 60000);
   return 'BEREIT';
 }
 function renderRestBar(accent){
   const d = state.draft; if(!d) return `<div id="restBar" style="display:none;"></div>`;
-  const on = setStartBtnOn(), last = lastStampOf(d);
+  const on = setStartBtnOn(), last = restAnchor(d);
   if(!last && !on) return `<div id="restBar" data-accent="${accent}" style="display:none;"></div>`;
-  const running = d.setStart && d.setStart > last;
+  const running = setRunning(d);
   const btn = !on ? '' : running
-    ? `<button class="btn-outline mono" data-set-start-cancel="1" style="width:auto;padding:.45rem .8rem;font-size:.62rem;">ABBRECHEN</button>`
-    : `<button class="btn-primary" data-set-start="1" style="width:auto;padding:.5rem 1rem;font-size:.72rem;background:${accent};">SATZ LOS</button>`;
-  return `<div id="restBar" data-accent="${accent}" style="position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.6rem .8rem;margin:0 0 1rem;background:#0a0a0b;border:1px solid var(--border);">
+    ? `<span style="display:flex;gap:.4rem;"><button class="btn-outline mono" data-set-start-cancel="1" style="width:auto;min-height:48px;padding:.6rem .7rem;font-size:.62rem;white-space:nowrap;">ABBRECHEN</button><button class="btn-primary" data-set-end="1" style="width:auto;min-height:48px;padding:.7rem 1rem;font-size:.8rem;white-space:nowrap;background:${accent};">SATZ FERTIG</button></span>`
+    : `<button class="btn-primary" data-set-start="1" style="width:auto;min-height:48px;padding:.7rem 1.4rem;font-size:.85rem;white-space:nowrap;background:${accent};">SATZ LOS</button>`;
+  return `<div id="restBar" data-accent="${accent}" style="position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:calc(.7rem + var(--tl-top, 0px)) .8rem .7rem;margin:0 0 1rem;background:#0a0a0b;border:1px solid var(--border);">
     <span id="restTimer" class="mono" style="font-size:.95rem;letter-spacing:.12em;color:${running?accent:'var(--text)'};">${restTimerText()}</span>${btn}</div>`;
 }
 function refreshRestBar(){
@@ -1493,10 +1513,24 @@ function refreshRestBar(){
   const html = renderRestBar(bar.getAttribute('data-accent') || 'var(--lime)');
   bar.outerHTML = html;
 }
+/* SATZ FERTIG: Satzzeit stoppen, Pause startet sofort; Wdh. werden später eingetragen */
+function finishSet(t){
+  const d = state.draft; if(!d || !setRunning(d) || !(t > d.setStart)) return;
+  (d.setQ = d.setQ || []).push({ s: d.setStart, e: t });
+  delete d.setStart;
+  persistDraft(); refreshRestBar(); updateRestNotif();
+}
+function cancelSet(){
+  const d = state.draft; if(!d || !d.setStart) return;
+  delete d.setStart;
+  persistDraft(); refreshRestBar(); updateRestNotif();
+}
 document.addEventListener('click', e=>{
-  const go = e.target.closest('[data-set-start]'), stop = e.target.closest('[data-set-start-cancel]');
-  if(!(go || stop) || !state.draft) return;
-  if(go) state.draft.setStart = Date.now(); else delete state.draft.setStart;
+  const go = e.target.closest('[data-set-start]'), stop = e.target.closest('[data-set-start-cancel]'), end = e.target.closest('[data-set-end]');
+  if(!(go || stop || end) || !state.draft) return;
+  if(end) return finishSet(Date.now());
+  if(stop) return cancelSet();
+  state.draft.setStart = Date.now();
   persistDraft(); refreshRestBar(); updateRestNotif();
 });
 setInterval(()=>{ const el = document.getElementById('restTimer'); if(el && state.view === 'session') el.textContent = restTimerText(); }, 1000);
@@ -1507,23 +1541,36 @@ const REST_TAG = 'trainingslog-rest';
 function restNotifOn(){ const p = state.profile || {}; return String(p.restNotif) === '1'; }
 function hhmm(t){ return new Date(t).toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit'}); }
 function swReg(){ return ('serviceWorker' in navigator) ? navigator.serviceWorker.ready : Promise.reject(); }
+/* Übliche Pause in Sekunden: Ø dieser Session, sonst Ø der letzten Session mit Zeiten, sonst 2 min */
+function restTargetSec(d){
+  try{
+    let t = sessionTimeStats(d);
+    if(!(t && t.avg > 0.3)){
+      const prev = (state.sessions || []).slice().sort((a, b) => new Date(b.date) - new Date(a.date))
+        .find(s => { const x = sessionTimeStats(s); return x && x.avg > 0.3; });
+      t = prev ? sessionTimeStats(prev) : null;
+    }
+    const sec = t && t.avg > 0.3 ? Math.round(t.avg * 60) : 120;
+    return Math.min(600, Math.max(30, sec));
+  }catch(e){ return 120; }
+}
 function updateRestNotif(){
   if(IS_APP){
     if(!restNotifOn()) return;
     const d = state.draft; if(!d) return closeRestNotif();
-    const last = lastStampOf(d), running = d.setStart && d.setStart > last;
+    const last = restAnchor(d), running = setRunning(d), open = (d.setQ || []).length;
     if(!last && !running) return closeRestNotif();
     let lastName = '';
     (d.exercises||[]).forEach(ex=>(ex.sets||[]).forEach((o,i)=>{ if(o.t === last) lastName = `${ex.name} · Satz ${i+1}`; }));
     nativeCall('RestTimer', 'show', { mode: running ? 'set' : 'rest', since: running ? d.setStart : last,
-      body: running ? 'Wiederholungen nach dem Satz in der App eintragen.' : (lastName ? 'Letzter Satz: ' + lastName : ''),
-      button: setStartBtnOn() }).catch(()=>{});
+      body: running ? 'SATZ FERTIG drücken, wenn der Satz vorbei ist.' : open ? (open > 1 ? open + ' Sätze' : 'Satz') + ' fertig – Wiederholungen in der App eintragen.' : (lastName ? 'Letzter Satz: ' + lastName : ''),
+      button: setStartBtnOn(), target: restTargetSec(d) }).catch(()=>{});
     return;
   }
   if(!restNotifOn() || !('Notification' in window) || Notification.permission !== 'granted') return;
   const d = state.draft; if(!d) return closeRestNotif();
-  const last = lastStampOf(d);
-  const running = d.setStart && d.setStart > last;
+  const last = restAnchor(d);
+  const running = setRunning(d);
   if(!last && !running) return closeRestNotif();
   let lastName = '';
   (d.exercises||[]).forEach(ex=>(ex.sets||[]).forEach((o,i)=>{ if(o.t === last) lastName = `${ex.name} · Satz ${i+1}`; }));
@@ -1535,16 +1582,29 @@ function updateRestNotif(){
 function closeRestNotif(){ if(IS_APP){ nativeCall('RestTimer','hide').catch(()=>{}); return; } swReg().then(reg=>reg.getNotifications({tag: REST_TAG})).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{}); }
 function applyRemoteSetStart(t){
   const d = state.draft; if(!d || !t) return;
-  if(t > lastStampOf(d) && !(d.setStart && d.setStart > lastStampOf(d))){ d.setStart = t; persistDraft(); refreshRestBar(); }
+  if(t > restAnchor(d) && !setRunning(d)){ d.setStart = t; persistDraft(); refreshRestBar(); }
   updateRestNotif();
+}
+function applyRemoteSetEnd(t){ const d = state.draft; if(d && t && setRunning(d) && t > d.setStart) finishSet(t); }
+function applyRemoteSetCancel(t){ const d = state.draft; if(d && setRunning(d) && (!t || t > d.setStart)) cancelSet(); }
+function applyRemoteEvents(evs){
+  (evs || []).slice().sort((a, b) => a.t - b.t).forEach(ev=>{
+    if(ev.type === 'start') applyRemoteSetStart(ev.t);
+    else if(ev.type === 'end') applyRemoteSetEnd(ev.t);
+    else if(ev.type === 'cancel') applyRemoteSetCancel(ev.t);
+  });
 }
 /* SATZ LOS aus der Benachrichtigung: kommt als Nachricht vom Service Worker oder liegt im Cache, falls die App zu war */
 function readPendingSetStart(){
-  if(IS_APP){ nativeCall('RestTimer','getPending').then(r=>{ if(r && r.t) applyRemoteSetStart(r.t); }).catch(()=>{}); return; }
+  if(IS_APP){ nativeCall('RestTimer','getPending').then(r=>{ if(r && Array.isArray(r.events)) applyRemoteEvents(r.events); else if(r && r.t) applyRemoteSetStart(r.t); }).catch(()=>{}); return; }
   if(!('caches' in window)) return;
   caches.open('trainingslog-pending').then(c=>c.match('./pending-setstart').then(r=>{ if(!r) return; return r.text().then(txt=>{ c.delete('./pending-setstart'); applyRemoteSetStart(+txt); }); })).catch(()=>{});
 }
-if(IS_APP){ try{ CAP.addListener('RestTimer', 'setStart', d=>{ if(d && d.t){ applyRemoteSetStart(d.t); nativeCall('RestTimer','getPending').catch(()=>{}); } }); }catch(e){} }
+if(IS_APP){ try{
+  CAP.addListener('RestTimer', 'setStart', d=>{ if(d && d.t){ applyRemoteSetStart(d.t); nativeCall('RestTimer','getPending').catch(()=>{}); } });
+  CAP.addListener('RestTimer', 'setEnd', d=>{ if(d && d.t){ applyRemoteSetEnd(d.t); nativeCall('RestTimer','getPending').catch(()=>{}); } });
+  CAP.addListener('RestTimer', 'setCancel', d=>{ applyRemoteSetCancel(d && d.t); nativeCall('RestTimer','getPending').catch(()=>{}); });
+}catch(e){} }
 else if('serviceWorker' in navigator){
   navigator.serviceWorker.addEventListener('message', e=>{ if(e.data && e.data.type === 'setstart'){ applyRemoteSetStart(e.data.t); caches.open('trainingslog-pending').then(c=>c.delete('./pending-setstart')).catch(()=>{}); } });
 }
@@ -2726,8 +2786,8 @@ function renderProfile(){
     <div class="field-row"><div><div class="f-lbl">Wochenziel</div><div class="f-sub">Trainingstage pro Woche (Streak)</div></div>${seg('weekGoal', ts.weekGoal, [[1,'1'],[2,'2'],[3,'3'],[4,'4'],[5,'5'],[6,'6'],[7,'7']])}</div>
     <div class="field-row" style="flex-wrap:wrap;"><div><div class="f-lbl">Wiederholungs-Ziel</div><div class="f-sub">für den Gewichts-Vorschlag</div></div>${seg('repRange', ts.repMin+'-'+ts.repMax, [['6-10','6–10'],['8-12','8–12'],['10-15','10–15']])}</div>
     <div class="field-row" style="flex-wrap:wrap;"><div><div class="f-lbl">Steigerung</div><div class="f-sub">Auto: ≤20 kg → 2 · ≤40 kg → 2,5 · sonst 5</div></div>${seg('increment', ts.increment, [['auto','AUTO'],['1','1'],['2','2'],['2.5','2,5'],['5','5']])}</div>
-    <div class="field-row" style="flex-wrap:wrap;"><div><div class="f-lbl">Knopf „Satz los"</div><div class="f-sub">vor jedem Satz tippen → genaue Satz- und Pausenzeit</div></div>${seg('setStartBtn', String(p.setStartBtn)==='1'?'1':'0', [['0','AUS'],['1','AN']])}</div>
-    <div class="field-row" style="flex-wrap:wrap;"><div><div class="f-lbl">Pausen-Benachrichtigung</div><div class="f-sub">zeigt, seit wann die Pause läuft${String(p.setStartBtn)==='1'?', mit Knopf SATZ LOS':''}</div></div>${seg('restNotif', String(p.restNotif)==='1'?'1':'0', [['0','AUS'],['1','AN']])}</div>
+    <div class="field-row" style="flex-wrap:wrap;"><div><div class="f-lbl">Knopf „Satz los"</div><div class="f-sub">vor jedem Satz SATZ LOS, danach SATZ FERTIG tippen → genaue Satz- und Pausenzeit</div></div>${seg('setStartBtn', String(p.setStartBtn)==='1'?'1':'0', [['0','AUS'],['1','AN']])}</div>
+    <div class="field-row" style="flex-wrap:wrap;"><div><div class="f-lbl">Pausen-Benachrichtigung</div><div class="f-sub">zeigt, seit wann die Pause läuft${String(p.setStartBtn)==='1'?', mit Knöpfen SATZ LOS und SATZ FERTIG':''}</div></div>${seg('restNotif', String(p.restNotif)==='1'?'1':'0', [['0','AUS'],['1','AN']])}</div>
     <div class="mono" style="font-size:.62rem;color:var(--text-faint);line-height:1.6;margin-top:.7rem;">
       <span style="color:var(--lime);">So rechnet der Vorschlag:</span> Schaffst du in allen Sätzen am Arbeitsgewicht ${ts.repMax} Wdh → nächstes Mal mehr Gewicht.
       Unter ${ts.repMin} Wdh (2× in Folge oder deutlich darunter) → weniger Gewicht. Sonst: Gewicht halten und 1 Wdh mehr schaffen.
