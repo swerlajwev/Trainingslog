@@ -183,7 +183,7 @@
   .section-score{display:flex;align-items:center;gap:.35rem;font-family:var(--font-mono);font-size:.6rem;letter-spacing:.05em;}
   .section-score .bar{width:36px;height:3px;background:var(--border);border-radius:999px;overflow:hidden;}
   .section-score .fill{height:100%;border-radius:999px;}
-  .sparkline{width:52px;height:14px;display:block;}
+  .sparkline{position:relative;width:100%;height:36px;margin-top:.35rem;}
   .profile-section{background:rgba(24,24,27,.6);border:1px solid var(--border);margin-bottom:1rem;}
   .profile-section-header{display:flex;align-items:center;justify-content:space-between;padding:.9rem 1rem;cursor:pointer;user-select:none;}
   .profile-section-header:hover{background:rgba(24,24,27,.9);}
@@ -1815,12 +1815,15 @@ function normBadge(value, rangeKey){
 function sparklineHtml(scans, get, color){
   const pts = scans.map(s=>get(s)).filter(v=>typeof v==='number' && isFinite(v));
   if(pts.length < 2) return '';
-  const w = 52, h = 14, pad = 2;
+  const w = 100, h = 36, pad = 4;
   const mn = Math.min(...pts), mx = Math.max(...pts);
   const range = Math.max(mx-mn, 0.01);
   const stepX = (w - pad*2) / (pts.length-1);
-  const path = pts.map((v,i)=> `${i===0?'M':'L'} ${(pad+i*stepX).toFixed(1)} ${(h-pad-((v-mn)/range)*(h-pad*2)).toFixed(1)}`).join(' ');
-  return `<svg class="sparkline" viewBox="0 0 ${w} ${h}"><path d="${path}" fill="none" stroke="${color}" stroke-width="1.5"/></svg>`;
+  const xy = pts.map((v,i)=> [pad+i*stepX, h-pad-((v-mn)/range)*(h-pad*2)]);
+  const path = xy.map(([x,y],i)=> `${i===0?'M':'L'} ${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
+  const area = `${path} L ${xy[xy.length-1][0].toFixed(1)} ${h} L ${pad} ${h} Z`;
+  const [lx, ly] = xy[xy.length-1];
+  return `<div class="sparkline"><svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="width:100%;height:100%;display:block;overflow:visible;"><path d="${area}" fill="${color}" opacity=".12"/><path d="${path}" fill="none" stroke="${color}" stroke-width="1.8" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg><span style="position:absolute;left:${lx.toFixed(1)}%;top:${(ly/h*100).toFixed(1)}%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:${color};"></span></div>`;
 }
 function groupScoreBadge(scans, checks){
   if(!scans.length) return '';
@@ -2371,7 +2374,8 @@ function renderScanOverview(scans){
       <div class="t-lbl">${dot}${m.label}</div>
       <div class="t-val" style="color:${m.color};">${fmtNum(v, m.dec)}<small>${m.unit}</small></div>
       ${(()=>{ const vals = recent.map(m.get).filter(x=>typeof x==='number' && isFinite(x)); if(vals.length < 2) return ''; const avg = vals.reduce((a,b)=>a+b,0)/vals.length; return `<div class="t-sub" style="color:var(--text-mute);">Ø aktuell ${fmtNum(avg, m.dec)} ${m.unit}</div>`; })()}
-      <div class="t-foot">${dHtml || '<span class="t-sub">erste Messung</span>'}${sparklineHtml(scans, m.get, m.color)}</div>
+      <div class="t-foot">${dHtml || '<span class="t-sub">erste Messung</span>'}</div>
+      ${sparklineHtml(scans, m.get, m.color)}
     </button>`;
   }).join('');
   const checks = defs.filter(m=>m.norm && m.txt && m.get(last) != null).map(m=>{
