@@ -1404,7 +1404,7 @@ let state = {
   exerciseChartMode: 'max',
   adoptDayKey: null,
   chartFilter: 'all',
-  chartOpts: (()=>{ const d = {small:true, trend:true, fit:true, months:true}; try{ return Object.assign(d, JSON.parse(localStorage.getItem('trainingslog-chart-opts')||'{}')); }catch(e){ return d; } })(),
+  chartOpts: (()=>{ const d = {dots:true, trend:true}; try{ const o = JSON.parse(localStorage.getItem('trainingslog-chart-opts')||'{}'); if(typeof o.dots === 'boolean') d.dots = o.dots; if(typeof o.trend === 'boolean') d.trend = o.trend; }catch(e){} return d; })(),
 };
 const app = document.getElementById('app');
 let historyInitialized = false, suppressHistoryPush = false;
@@ -2731,7 +2731,7 @@ function renderScoreChart(onlyTest){
     return `<div class="empty" style="margin-top:1.5rem;">Noch nicht genug Sessions für ein Diagramm (mind. 2 nötig).</div>`;
   }
   /* Filter-Knöpfe: ALLE + jeder Tagtyp mit Sessions */
-  const dayKeys = [...new Set(allSessions.map(s=>s.dayType))];
+  const dayKeys = [...new Set(allSessions.map(s=>s.dayType))].filter(k => DAYS[k] && !DAYS[k].archived);
   let filter = state.chartFilter || 'all';
   if(filter !== 'all' && !dayKeys.includes(filter)) filter = 'all';
   const chip = (k, label, accent) => `<button class="chip ${filter===k?'active':''}" style="--accent:${accent};" data-chart-filter="${escapeHtml(k)}">${escapeHtml(label)}</button>`;
@@ -2753,7 +2753,7 @@ function renderScoreChart(onlyTest){
   });
   const ys = points.map(p=>p.y);
   const avgY = ys.reduce((a,b)=>a+b,0)/ys.length;
-  const O = state.chartOpts || {};
+  const O = Object.assign({}, state.chartOpts || {}, {fit:true, months:true});
   const animKey = [onlyTest, filter, JSON.stringify(O), points.length, state.view].join('|');
   const animate = window.__chartAnimKey !== animKey; window.__chartAnimKey = animKey;
   /* Trend: Ø der letzten 5 Sessions */
@@ -2774,7 +2774,7 @@ function renderScoreChart(onlyTest){
   const stepX = (w - padL - padR) / (n-1);
   const X = i => padL + i*stepX;
   const scaleY = v => h - padB - ((v - rangeMin) / (rangeMax - rangeMin)) * (h - padT - padB);
-  const r = !O.small ? 6 : n > 30 ? 3 : n > 15 ? 3.5 : 4.5;
+  const r = n > 30 ? 3 : n > 15 ? 3.5 : 4.5;
   const pathD = points.map((p,i)=> `${i===0?'M':'L'} ${X(i).toFixed(1)} ${scaleY(p.y).toFixed(1)}`).join(' ');
   const trendD = trend.map((v,i)=> `${i===0?'M':'L'} ${X(i).toFixed(1)} ${scaleY(v).toFixed(1)}`).join(' ');
   const yAvg = scaleY(avgY).toFixed(1);
@@ -2783,7 +2783,7 @@ function renderScoreChart(onlyTest){
   const MON = ['JAN','FEB','MÄR','APR','MAI','JUN','JUL','AUG','SEP','OKT','NOV','DEZ'];
   let lastM = '', lastX = -99;
   const months = points.map((p,i)=>{ const k = p.date.getFullYear()+'-'+p.date.getMonth(); if(k === lastM || X(i) - lastX < 24) { lastM = k; return ''; } lastM = k; lastX = X(i); return `<text x="${X(i).toFixed(1)}" y="${h-6}" fill="var(--text-faint)" font-size="8" font-family="JetBrains Mono, monospace" text-anchor="${i===0?'start':'middle'}">${MON[p.date.getMonth()]}</text>`; }).join('');
-  const dots = points.map((p,i)=>`<circle class="c-dot" style="--d:${Math.round(150 + i*900/n)}ms" cx="${X(i).toFixed(1)}" cy="${scaleY(p.y).toFixed(1)}" r="${r}" fill="${fDay ? fDay.accent : p.accent}" stroke="#000" stroke-width="${O.small ? 1 : 1.5}" style="cursor:pointer;" data-chart-point="${p.id}"></circle><circle cx="${X(i).toFixed(1)}" cy="${scaleY(p.y).toFixed(1)}" r="${Math.max(8, Math.min(16, stepX/2))}" fill="transparent" style="cursor:pointer;" data-chart-point="${p.id}"></circle>`).join('');
+  const dots = points.map((p,i)=>`<circle class="c-dot" style="--d:${Math.round(150 + i*900/n)}ms" cx="${X(i).toFixed(1)}" cy="${scaleY(p.y).toFixed(1)}" r="${r}" fill="${fDay ? fDay.accent : p.accent}" stroke="#000" stroke-width="1" style="cursor:pointer;${O.dots ? '' : 'display:none;'}" data-chart-point="${p.id}"></circle><circle cx="${X(i).toFixed(1)}" cy="${scaleY(p.y).toFixed(1)}" r="${Math.max(8, Math.min(16, stepX/2))}" fill="transparent" style="cursor:pointer;" data-chart-point="${p.id}"></circle>`).join('');
   return `
     ${chips}
     <div class="eyebrow mono" style="margin:0 0 .5rem;${fDay?`color:${lineColor};`:''}">${fDay ? escapeHtml(fDay.short || fDay.label) : title} · ${n} SESSIONS · Ø ${Math.round(avgY)}%</div>
@@ -2799,7 +2799,7 @@ function renderScoreChart(onlyTest){
       </svg>
       ${O.trend ? `<div class="mono" style="font-size:.6rem;color:var(--text-mute);text-align:center;margin-top:.5rem;">dick = Trend (letzte 5) · gestrichelt = Ø</div>` : ''}
     </div>
-    <div class="chart-opts">${[['small','PUNKTE',ICON.optDots],['trend','TREND',ICON.optTrend],['fit','SKALA',ICON.optScale],['months','MONATE',ICON.optMonths]].map(([k,l,ic])=>`<button class="chart-opt mono ${O[k]?'on':''}" data-chart-opt="${k}" aria-pressed="${O[k]?'true':'false'}"><span class="ib">${ic}</span><span class="lb">${l}</span></button>`).join('')}</div>`;
+    <div class="chart-opts">${[['dots','PUNKTE',ICON.optDots],['trend','TREND',ICON.optTrend]].map(([k,l,ic])=>`<button class="chart-opt mono ${O[k]?'on':''}" data-chart-opt="${k}" aria-pressed="${O[k]?'true':'false'}"><span class="ib">${ic}</span><span class="lb">${l}</span></button>`).join('')}</div>`;
 }
 function renderHome(){
   const DAYS = getDayTypes();
