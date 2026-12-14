@@ -221,6 +221,12 @@
   .lib-btn{padding:.45rem .65rem;border:1px solid var(--border);background:transparent;color:var(--text-dim);font-size:.8rem;}
   .lib-btn.on{border-color:var(--lime);color:var(--lime);}
   .modal-scroll{max-height:80vh;overflow-y:auto;}
+  .chart-opts{display:flex;justify-content:flex-end;gap:.5rem;margin-top:.6rem;}
+  .chart-opt{display:flex;flex-direction:column;align-items:center;gap:.25rem;background:none;border:none;padding:0;cursor:pointer;color:var(--text-faint);}
+  .chart-opt .ib{width:44px;height:40px;border:1px solid var(--border-hover);display:flex;align-items:center;justify-content:center;transition:border-color .15s,color .15s,background .15s;}
+  .chart-opt .lb{font-size:.5rem;letter-spacing:.12em;}
+  .chart-opt.on{color:var(--lime);}
+  .chart-opt.on .ib{border-color:var(--lime);background:rgba(163,230,53,.08);}
   .prof-hero{display:flex;align-items:center;gap:1rem;margin-bottom:1rem;}
   .prof-avatar{width:3.4rem;height:3.4rem;border-radius:50%;border:1.5px solid var(--lime);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:1.4rem;color:var(--lime);flex-shrink:0;}
   .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem;margin-bottom:1.2rem;}
@@ -247,6 +253,10 @@ if(window.pdfjsLib){ pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.clo
 
 /* ================= ICONS ================= */
 const ICON = {
+  optDots:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="15" r="1.6"/><circle cx="11" cy="9" r="1.6"/><circle cx="16" cy="13" r="1.6"/><circle cx="20" cy="6" r="1.6"/></svg>',
+  optTrend:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/><path d="M3 21h18" stroke-dasharray="2 3"/></svg>',
+  optScale:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/></svg>',
+  optMonths:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>',
   dumbbell:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5 11 11M13 13l4.5 4.5M4.5 4.5l1-1a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3l-1 1a2 2 0 0 1-3 0l-1-1a2 2 0 0 1 0-3ZM14.5 14.5l1-1a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3l-1 1a2 2 0 0 1-3 0l-1-1a2 2 0 0 1 0-3Z"/></svg>',
   history:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/></svg>',
   plus:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>',
@@ -1346,6 +1356,8 @@ let state = {
   profileExpanded: {body:true, training:false, sync:false, backup:false},
   exerciseChartMode: 'max',
   adoptDayKey: null,
+  chartFilter: 'all',
+  chartOpts: (()=>{ const d = {small:true, trend:true, fit:true, months:true}; try{ return Object.assign(d, JSON.parse(localStorage.getItem('trainingslog-chart-opts')||'{}')); }catch(e){ return d; } })(),
 };
 const app = document.getElementById('app');
 let historyInitialized = false, suppressHistoryPush = false;
@@ -2668,78 +2680,77 @@ function renderScoreChart(onlyTest){
     const isT = isTestDay(day);
     return onlyTest ? isT : !isT;
   });
-  const chronological = [...allSessions].reverse();
-  if(chronological.length < 2){
+  if(allSessions.length < 2){
     return `<div class="empty" style="margin-top:1.5rem;">Noch nicht genug Sessions für ein Diagramm (mind. 2 nötig).</div>`;
+  }
+  /* Filter-Knöpfe: ALLE + jeder Tagtyp mit Sessions */
+  const dayKeys = [...new Set(allSessions.map(s=>s.dayType))];
+  let filter = state.chartFilter || 'all';
+  if(filter !== 'all' && !dayKeys.includes(filter)) filter = 'all';
+  const chip = (k, label, accent) => `<button class="chip ${filter===k?'active':''}" style="--accent:${accent};" data-chart-filter="${escapeHtml(k)}">${escapeHtml(label)}</button>`;
+  const chips = `<div class="chip-row" style="margin:1.5rem 0 .6rem;flex-wrap:wrap;">${chip('all','ALLE','var(--lime)')}${dayKeys.map(k=>chip(k, DAYS[k].short || DAYS[k].label, DAYS[k].accent)).join('')}</div>`;
+  const fDay = filter === 'all' ? null : DAYS[filter];
+  const lineColor = fDay ? fDay.accent : 'var(--lime)';
+  const title = fDay ? fDay.label.toUpperCase() : 'GESAMT-VERLAUF';
+  const chronological = [...allSessions].reverse().filter(s => !fDay || s.dayType === filter);
+  if(chronological.length < 2){
+    const one = chronological[0];
+    const sc = one ? computeScore(one) : null;
+    return `${chips}<div class="eyebrow mono" style="margin:0 0 .5rem;color:${lineColor};">${title} · ${chronological.length} SESSION</div>
+      <div class="empty">Erst ${chronological.length} Session${sc && sc.overall!=null ? ` (${sc.overall}%)` : ''} – ab 2 Sessions gibt's ein Diagramm.</div>`;
   }
   const points = chronological.map(s=>{
     const sc = computeScore(s);
     const day = DAYS[s.dayType];
-    return { y: Math.max(0, Math.min(110, sc.overall ?? 0)), accent: day ? day.accent : 'var(--lime)', id: s.id, };
+    return { y: Math.max(0, Math.min(110, sc.overall ?? 0)), accent: day ? day.accent : 'var(--lime)', id: s.id, date: new Date(s.date) };
   });
   const ys = points.map(p=>p.y);
-  const dataMin = Math.min(...ys); const dataMax = Math.max(...ys);
-  const mid = (dataMin + dataMax) / 2;
-  const MIN_SPAN = 30;
-  let span = Math.max(MIN_SPAN, (dataMax - dataMin) * 1.4);
-  let rangeMin = Math.floor((mid - span/2) / 5) * 5;
-  let rangeMax = Math.ceil((mid + span/2) / 5) * 5;
-  rangeMin = Math.max(0, rangeMin); rangeMax = Math.min(110, rangeMax);
-  if(dataMin < rangeMin + 3){ rangeMin = Math.max(0, rangeMin - 5); }
-  if(dataMax > rangeMax - 3){ rangeMax = Math.min(110, rangeMax + 5); }
-  if(rangeMax < 100 && dataMax > 90) rangeMax = 100;
-  const w = 320, h = 180, padL = 34, padR = 14, padT = 14, padB = 14;
-  const stepX = points.length>1 ? (w - padL - padR) / (points.length-1) : 0;
-  const scaleY = v => h - padB - ((v - rangeMin) / (rangeMax - rangeMin)) * (h - padT - padB);
-  const pathD = points.map((p,i)=> `${i===0?'M':'L'} ${(padL+i*stepX).toFixed(1)} ${scaleY(p.y).toFixed(1)}`).join(' ');
-  const dots = points.map((p,i)=>`<circle cx="${(padL+i*stepX).toFixed(1)}" cy="${scaleY(p.y).toFixed(1)}" r="6" fill="${p.accent}" stroke="#000" stroke-width="1.5" style="cursor:pointer;" data-chart-point="${p.id}"></circle><circle cx="${(padL+i*stepX).toFixed(1)}" cy="${scaleY(p.y).toFixed(1)}" r="16" fill="transparent" style="cursor:pointer;" data-chart-point="${p.id}"></circle>`).join('');
   const avgY = ys.reduce((a,b)=>a+b,0)/ys.length;
-  return `
-    <div class="eyebrow mono" style="margin:1.5rem 0 .5rem;">GESAMT-VERLAUF (${points.length} SESSIONS)</div>
-    <div class="frame" style="--accent:var(--lime);padding:1rem;">
-      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
-      <svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block;">
-        ${chartYAxis(rangeMin, rangeMax, scaleY, padL, w, padR)}
-        <path d="${pathD}" fill="none" stroke="var(--lime)" stroke-width="2.2"/>${dots}
-      </svg>
-      <div class="mono" style="font-size:.6rem;color:var(--text-mute);text-align:center;margin-top:.5rem;">Gesamt-Ø ${Math.round(avgY)}%</div>
-    </div>`;
-}
-function renderDayScoreChart(dayKey, dayLabel, dayAccent){
-  const sessions = state.sessions.filter(s=>s.dayType===dayKey).slice().reverse();
-  if(sessions.length < 1) return '';
-  if(sessions.length === 1){
-    const sc = computeScore(sessions[0]);
-    const tier = sc.overall != null ? getTier(Math.min(sc.overall,100)) : null;
-    return `<div class="eyebrow mono" style="margin:1.2rem 0 .5rem;color:${dayAccent};">${dayLabel} · 1 SESSION</div><div class="frame" style="--accent:${dayAccent};padding:1rem;"><span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span><div style="text-align:center;"><div class="mono" style="font-size:1.8rem;color:${tier?tier.color:'var(--text)'};">${sc.overall!=null?sc.overall+'%':'–'}</div><div class="mono" style="font-size:.6rem;color:var(--text-faint);margin-top:.3rem;">${fmtDate(sessions[0].date)}</div></div></div>`;
+  const O = state.chartOpts || {};
+  /* Trend: Ø der letzten 5 Sessions */
+  const trend = ys.map((_,i)=>{ const w = ys.slice(Math.max(0, i-4), i+1); return w.reduce((a,b)=>a+b,0)/w.length; });
+  /* Skala eng an die Daten (5er-Schritte, mind. 10 % hoch) */
+  const dataMin = Math.min(...ys), dataMax = Math.max(...ys);
+  let rangeMin = Math.max(0, Math.floor((dataMin - 2) / 5) * 5);
+  let rangeMax = Math.min(115, Math.ceil((dataMax + 2) / 5) * 5);
+  if(rangeMax - rangeMin < 10){ rangeMin = Math.max(0, rangeMax - 10); }
+  if(!O.fit){ /* alte Skala: mind. 30 % hoch */
+    const mid = (dataMin + dataMax) / 2, span = Math.max(30, (dataMax - dataMin) * 1.4);
+    rangeMin = Math.max(0, Math.floor((mid - span/2) / 5) * 5); rangeMax = Math.min(110, Math.ceil((mid + span/2) / 5) * 5);
+    if(dataMin < rangeMin + 3) rangeMin = Math.max(0, rangeMin - 5);
+    if(dataMax > rangeMax - 3) rangeMax = Math.min(115, rangeMax + 5);
   }
-  const points = sessions.map(s=>{ const sc = computeScore(s); return { y: Math.max(0, Math.min(110, sc.overall ?? 0)), id: s.id, }; });
-  const ys = points.map(p=>p.y);
-  const dataMin = Math.min(...ys); const dataMax = Math.max(...ys);
-  const mid = (dataMin + dataMax) / 2;
-  const MIN_SPAN = 20;
-  let span = Math.max(MIN_SPAN, (dataMax - dataMin) * 1.4);
-  let rangeMin = Math.floor((mid - span/2) / 5) * 5;
-  let rangeMax = Math.ceil((mid + span/2) / 5) * 5;
-  rangeMin = Math.max(0, rangeMin); rangeMax = Math.min(110, rangeMax);
-  if(dataMin < rangeMin + 3){ rangeMin = Math.max(0, rangeMin - 5); }
-  if(dataMax > rangeMax - 3){ rangeMax = Math.min(110, rangeMax + 5); }
-  if(rangeMax < 100 && dataMax > 90) rangeMax = 100;
-  const w = 320, h = 140, padL = 34, padR = 14, padT = 14, padB = 14;
-  const stepX = points.length>1 ? (w - padL - padR) / (points.length-1) : 0;
+  const w = 320, h = 180, padL = 34, padR = 14, padT = 12, padB = O.months ? 22 : 12;
+  const n = points.length;
+  const stepX = (w - padL - padR) / (n-1);
+  const X = i => padL + i*stepX;
   const scaleY = v => h - padB - ((v - rangeMin) / (rangeMax - rangeMin)) * (h - padT - padB);
-  const pathD = points.map((p,i)=> `${i===0?'M':'L'} ${(padL+i*stepX).toFixed(1)} ${scaleY(p.y).toFixed(1)}`).join(' ');
-  const dots = points.map((p,i)=>`<circle cx="${(padL+i*stepX).toFixed(1)}" cy="${scaleY(p.y).toFixed(1)}" r="5" fill="${dayAccent}" stroke="#000" stroke-width="1.5" style="cursor:pointer;" data-chart-point="${p.id}"></circle><circle cx="${(padL+i*stepX).toFixed(1)}" cy="${scaleY(p.y).toFixed(1)}" r="14" fill="transparent" style="cursor:pointer;" data-chart-point="${p.id}"></circle>`).join('');
-  const avgY = ys.reduce((a,b)=>a+b,0)/ys.length;
+  const r = !O.small ? 6 : n > 30 ? 3 : n > 15 ? 3.5 : 4.5;
+  const pathD = points.map((p,i)=> `${i===0?'M':'L'} ${X(i).toFixed(1)} ${scaleY(p.y).toFixed(1)}`).join(' ');
+  const trendD = trend.map((v,i)=> `${i===0?'M':'L'} ${X(i).toFixed(1)} ${scaleY(v).toFixed(1)}`).join(' ');
+  const yAvg = scaleY(avgY).toFixed(1);
+  const avgLine = `<line x1="${padL}" y1="${yAvg}" x2="${w-padR}" y2="${yAvg}" stroke="var(--text-dim)" stroke-width="1" stroke-dasharray="4,3"/><text x="${padL+3}" y="${(+yAvg-4).toFixed(1)}" fill="var(--text-dim)" font-size="8" font-family="JetBrains Mono, monospace">Ø ${Math.round(avgY)}%</text>`;
+  /* Monate unten: beim ersten Punkt jedes Monats */
+  const MON = ['JAN','FEB','MÄR','APR','MAI','JUN','JUL','AUG','SEP','OKT','NOV','DEZ'];
+  let lastM = '', lastX = -99;
+  const months = points.map((p,i)=>{ const k = p.date.getFullYear()+'-'+p.date.getMonth(); if(k === lastM || X(i) - lastX < 24) { lastM = k; return ''; } lastM = k; lastX = X(i); return `<text x="${X(i).toFixed(1)}" y="${h-6}" fill="var(--text-faint)" font-size="8" font-family="JetBrains Mono, monospace" text-anchor="${i===0?'start':'middle'}">${MON[p.date.getMonth()]}</text>`; }).join('');
+  const dots = points.map((p,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${scaleY(p.y).toFixed(1)}" r="${r}" fill="${fDay ? fDay.accent : p.accent}" stroke="#000" stroke-width="${O.small ? 1 : 1.5}" style="cursor:pointer;" data-chart-point="${p.id}"></circle><circle cx="${X(i).toFixed(1)}" cy="${scaleY(p.y).toFixed(1)}" r="${Math.max(8, Math.min(16, stepX/2))}" fill="transparent" style="cursor:pointer;" data-chart-point="${p.id}"></circle>`).join('');
   return `
-    <div class="eyebrow mono" style="margin:1.2rem 0 .5rem;color:${dayAccent};">${dayLabel} · ${points.length} SESSIONS · Ø ${Math.round(avgY)}%</div>
-    <div class="frame" style="--accent:${dayAccent};padding:1rem;">
+    ${chips}
+    <div class="eyebrow mono" style="margin:0 0 .5rem;${fDay?`color:${lineColor};`:''}">${fDay ? escapeHtml(fDay.short || fDay.label) : title} · ${n} SESSIONS · Ø ${Math.round(avgY)}%</div>
+    <div class="frame" style="--accent:${lineColor};padding:1rem;">
       <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
       <svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block;">
         ${chartYAxis(rangeMin, rangeMax, scaleY, padL, w, padR)}
-        <path d="${pathD}" fill="none" stroke="${dayAccent}" stroke-width="2.2"/>${dots}
+        ${O.trend ? avgLine : ''}
+        <path d="${pathD}" fill="none" stroke="${lineColor}" stroke-width="${O.trend ? 1 : 2.2}" opacity="${O.trend ? .35 : 1}"/>
+        ${O.trend ? `<path d="${trendD}" fill="none" stroke="${lineColor}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+        ${dots}
+        ${O.months ? months : ''}
       </svg>
-    </div>`;
+      ${O.trend ? `<div class="mono" style="font-size:.6rem;color:var(--text-mute);text-align:center;margin-top:.5rem;">dick = Trend (letzte 5) · gestrichelt = Ø</div>` : ''}
+    </div>
+    <div class="chart-opts">${[['small','PUNKTE',ICON.optDots],['trend','TREND',ICON.optTrend],['fit','SKALA',ICON.optScale],['months','MONATE',ICON.optMonths]].map(([k,l,ic])=>`<button class="chart-opt mono ${O[k]?'on':''}" data-chart-opt="${k}" aria-pressed="${O[k]?'true':'false'}"><span class="ib">${ic}</span><span class="lb">${l}</span></button>`).join('')}</div>`;
 }
 function renderHome(){
   const DAYS = getDayTypes();
@@ -2781,7 +2792,6 @@ function renderHome(){
     const isTest = isTestDay(day);
     return `<div class="day-card"><div class="frame" style="--accent:${day.accent};cursor:pointer;" data-start="${day.key}"><span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span><div class="day-row"><div><div class="eyebrow mono" style="color:${day.accent}">TAG · ${day.short}${isTest?'<span class="test-badge">TEST</span>':''}</div><div class="display" style="font-size:1.3rem;font-weight:600;margin-top:.2rem;">${day.label}</div><div class="mono" style="font-size:.75rem;color:var(--text-mute);margin-top:.3rem;">${last?('ZULETZT: '+fmtDate(last.date)):'NOCH KEINE DATEN'}</div></div><div class="day-badge" style="--accent:${day.accent};color:${day.accent};">${day.short}</div></div>${isTest?`<button class="btn-outline mono" data-adopt-test="${day.key}" style="margin-top:.7rem;font-size:.65rem;padding:.5rem;border-color:${day.accent};color:${day.accent};">${ICON.check} INS NORMALE TRAINING ÜBERNEHMEN</button>`:''}</div></div>`;
   }).join('');
-  const dayCharts = visibleDays.map(d => renderDayScoreChart(d.key, d.label, d.accent)).join('');
   return `
     <div class="stat-top">
       <div><div class="eyebrow mono">TRAININGSLOG</div><div class="h1 display" style="margin-bottom:0;">STATUS</div></div>
@@ -2806,7 +2816,6 @@ function renderHome(){
     </div>
     <div class="day-grid">${cards || `<div class="empty">Keine ${tab==='tests'?'Test-':''}Tage vorhanden.</div>`}</div>
     ${renderScoreChart(tab === 'tests')}
-    ${dayCharts}
     ${archiveBlock}
   `;
 }
@@ -3635,6 +3644,8 @@ function attachListeners(){
   app.querySelectorAll('[data-profile-gender]').forEach(el=>el.addEventListener('click', ()=>{ state.profile.gender = el.getAttribute('data-profile-gender'); render(); }));
   app.querySelectorAll('[data-profile-exp]').forEach(el=>el.addEventListener('click', ()=>{ state.profile.experience = el.getAttribute('data-profile-exp'); render(); }));
   app.querySelectorAll('[data-profile-save]').forEach(el=>el.addEventListener('click', ()=>{ saveProfile(state.profile); showToast('✓ PROFIL GESPEICHERT'); render(); }));
+  app.querySelectorAll('[data-chart-opt]').forEach(el=>el.addEventListener('click', ()=>{ const k = el.getAttribute('data-chart-opt'); state.chartOpts[k] = !state.chartOpts[k]; try{ localStorage.setItem('trainingslog-chart-opts', JSON.stringify(state.chartOpts)); }catch(e){} render(); }));
+  app.querySelectorAll('[data-chart-filter]').forEach(el=>el.addEventListener('click', ()=>{ state.chartFilter = el.getAttribute('data-chart-filter'); render(); }));
   app.querySelectorAll('[data-chart-point]').forEach(el=>el.addEventListener('click', (e)=>{ e.stopPropagation(); showSessionPopup(el.getAttribute('data-chart-point')); }));
   app.querySelectorAll('[data-open]').forEach(el=>el.addEventListener('click', ()=>{ state.detailId = el.getAttribute('data-open'); state.confirmDelete=false; state.view='detail'; render(); }));
   app.querySelectorAll('[data-ask-delete]').forEach(el=>el.addEventListener('click', ()=>{ state.confirmDelete=true; render(); }));
