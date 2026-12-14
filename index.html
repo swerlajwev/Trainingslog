@@ -1407,6 +1407,17 @@ let state = {
   chartOpts: (()=>{ const d = {dots:true, trend:true}; try{ const o = JSON.parse(localStorage.getItem('trainingslog-chart-opts')||'{}'); if(typeof o.dots === 'boolean') d.dots = o.dots; if(typeof o.trend === 'boolean') d.trend = o.trend; }catch(e){} return d; })(),
 };
 const app = document.getElementById('app');
+/* Diagramm bei geänderter Breite neu zeichnen (z. B. Fenster am PC, Handy drehen) */
+let __chartResizeT = null;
+window.addEventListener('resize', ()=>{
+  clearTimeout(__chartResizeT);
+  __chartResizeT = setTimeout(()=>{
+    if(window.__chartW == null || !app.querySelector('.c-line')) return;
+    const ae = document.activeElement; if(ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;
+    const w = Math.round(Math.max(260, Math.min(900, (app.clientWidth || 380) - 66)));
+    if(Math.abs(w - window.__chartW) > 8) render();
+  }, 200);
+});
 let historyInitialized = false, suppressHistoryPush = false;
 function syncHistory(){
   if(suppressHistoryPush) return;
@@ -2713,11 +2724,11 @@ function renderExerciseDetail(){
 }
 
 /* ================= HOME (mit TRAINING/TESTS) ================= */
-function chartYAxis(rangeMin, rangeMax, scaleY, padL, w, padR){
+function chartYAxis(rangeMin, rangeMax, scaleY, padL, w, padR, fs = 9){
   const step = (rangeMax - rangeMin) > 40 ? 10 : 5;
   let ticks = [];
   for(let v=Math.ceil(rangeMin/step)*step; v<=rangeMax; v+=step) ticks.push(v);
-  return ticks.map(v=>`<line x1="${padL}" y1="${scaleY(v).toFixed(1)}" x2="${w-padR}" y2="${scaleY(v).toFixed(1)}" stroke="var(--border)" stroke-width="1" stroke-dasharray="2,4"/><text x="${padL-6}" y="${(scaleY(v)+3).toFixed(1)}" fill="var(--text-faint)" font-size="9" font-family="JetBrains Mono, monospace" text-anchor="end">${v}%</text>`).join('');
+  return ticks.map(v=>`<line x1="${padL}" y1="${scaleY(v).toFixed(1)}" x2="${w-padR}" y2="${scaleY(v).toFixed(1)}" stroke="var(--border)" stroke-width="1" stroke-dasharray="2,4"/><text x="${padL-6}" y="${(scaleY(v)+fs*0.35).toFixed(1)}" fill="var(--text-faint)" font-size="${fs}" font-family="JetBrains Mono, monospace" text-anchor="end">${v}%</text>`).join('');
 }
 function renderScoreChart(onlyTest){
   const DAYS = getDayTypes();
@@ -2769,20 +2780,27 @@ function renderScoreChart(onlyTest){
     if(dataMin < rangeMin + 3) rangeMin = Math.max(0, rangeMin - 5);
     if(dataMax > rangeMax - 3) rangeMax = Math.min(115, rangeMax + 5);
   }
-  const w = 320, h = 180, padL = 34, padR = 14, padT = 12, padB = O.months ? 22 : 12;
+  /* Diagramm in echter Pixelgröße zeichnen (1 Einheit = 1 px): scharf am PC, groß genug am Handy */
+  const avail = ((app && app.clientWidth) || 380) - 32 - 34;
+  const w = Math.round(Math.max(260, Math.min(900, avail)));
+  const isWide = w >= 500;
+  const h = Math.round(isWide ? Math.max(280, Math.min(360, w * 0.4)) : Math.max(230, Math.min(300, w * 0.82)));
+  const FS = isWide ? 12 : 11;
+  const padL = isWide ? 46 : 40, padR = 16, padT = 14, padB = O.months ? 28 : 14;
+  window.__chartW = w;
   const n = points.length;
   const stepX = (w - padL - padR) / (n-1);
   const X = i => padL + i*stepX;
   const scaleY = v => h - padB - ((v - rangeMin) / (rangeMax - rangeMin)) * (h - padT - padB);
-  const r = n > 30 ? 3 : n > 15 ? 3.5 : 4.5;
+  const r = Math.max(3.2, Math.min(isWide ? 6 : 5, stepX * 0.38));
   const pathD = points.map((p,i)=> `${i===0?'M':'L'} ${X(i).toFixed(1)} ${scaleY(p.y).toFixed(1)}`).join(' ');
   const trendD = trend.map((v,i)=> `${i===0?'M':'L'} ${X(i).toFixed(1)} ${scaleY(v).toFixed(1)}`).join(' ');
   const yAvg = scaleY(avgY).toFixed(1);
-  const avgLine = `<line x1="${padL}" y1="${yAvg}" x2="${w-padR}" y2="${yAvg}" stroke="var(--text-dim)" stroke-width="1" stroke-dasharray="4,3"/><text x="${padL+3}" y="${(+yAvg-4).toFixed(1)}" fill="var(--text-dim)" font-size="8" font-family="JetBrains Mono, monospace">Ø ${Math.round(avgY)}%</text>`;
+  const avgLine = `<line x1="${padL}" y1="${yAvg}" x2="${w-padR}" y2="${yAvg}" stroke="var(--text-dim)" stroke-width="1" stroke-dasharray="4,3"/><text x="${padL+3}" y="${(+yAvg-4).toFixed(1)}" fill="var(--text-dim)" font-size="${FS}" font-family="JetBrains Mono, monospace">Ø ${Math.round(avgY)}%</text>`;
   /* Monate unten: beim ersten Punkt jedes Monats */
   const MON = ['JAN','FEB','MÄR','APR','MAI','JUN','JUL','AUG','SEP','OKT','NOV','DEZ'];
   let lastM = '', lastX = -99;
-  const months = points.map((p,i)=>{ const k = p.date.getFullYear()+'-'+p.date.getMonth(); if(k === lastM || X(i) - lastX < 24) { lastM = k; return ''; } lastM = k; lastX = X(i); return `<text x="${X(i).toFixed(1)}" y="${h-6}" fill="var(--text-faint)" font-size="8" font-family="JetBrains Mono, monospace" text-anchor="${i===0?'start':'middle'}">${MON[p.date.getMonth()]}</text>`; }).join('');
+  const months = points.map((p,i)=>{ const k = p.date.getFullYear()+'-'+p.date.getMonth(); if(k === lastM || X(i) - lastX < 40) { lastM = k; return ''; } lastM = k; lastX = X(i); return `<text x="${X(i).toFixed(1)}" y="${h-8}" fill="var(--text-faint)" font-size="${FS}" font-family="JetBrains Mono, monospace" text-anchor="${i===0?'start':'middle'}">${MON[p.date.getMonth()]}</text>`; }).join('');
   const dots = points.map((p,i)=>`<circle class="c-dot" style="--d:${Math.round(150 + i*900/n)}ms;cursor:pointer;${O.dots ? '' : 'display:none;'}" cx="${X(i).toFixed(1)}" cy="${scaleY(p.y).toFixed(1)}" r="${r}" fill="${fDay ? fDay.accent : p.accent}" stroke="#000" stroke-width="1" data-chart-point="${p.id}"></circle><circle cx="${X(i).toFixed(1)}" cy="${scaleY(p.y).toFixed(1)}" r="${Math.max(8, Math.min(16, stepX/2))}" fill="transparent" style="cursor:pointer;" data-chart-point="${p.id}"></circle>`).join('');
   return `
     ${chips}
@@ -2790,7 +2808,7 @@ function renderScoreChart(onlyTest){
     <div class="frame" style="--accent:${lineColor};padding:1rem;">
       <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
       <svg viewBox="0 0 ${w} ${h}" class="${animate?'chart-anim':''}" style="width:100%;height:auto;display:block;">
-        ${chartYAxis(rangeMin, rangeMax, scaleY, padL, w, padR)}
+        ${chartYAxis(rangeMin, rangeMax, scaleY, padL, w, padR, FS)}
         ${O.trend ? `<g class="c-fade">${avgLine}</g>` : ''}
         <path class="c-line" pathLength="1" d="${pathD}" fill="none" stroke="${lineColor}" stroke-width="${O.trend ? 1 : 2.2}" opacity="${O.trend ? .35 : 1}"/>
         ${O.trend ? `<path class="c-trend" pathLength="1" d="${trendD}" fill="none" stroke="${lineColor}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
