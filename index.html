@@ -221,6 +221,29 @@
   .lib-btn{padding:.45rem .65rem;border:1px solid var(--border);background:transparent;color:var(--text-dim);font-size:.8rem;}
   .lib-btn.on{border-color:var(--lime);color:var(--lime);}
   .modal-scroll{max-height:80vh;overflow-y:auto;}
+  /* ===== Animationen ===== */
+  @keyframes chartDraw{to{stroke-dashoffset:0;}}
+  @keyframes chartPop{0%{transform:scale(0);opacity:0;}70%{transform:scale(1.5);opacity:1;}100%{transform:scale(1);}}
+  @keyframes chartFade{from{opacity:0;}}
+  .chart-anim .c-line{stroke-dasharray:1;stroke-dashoffset:1;animation:chartDraw 1s cubic-bezier(.4,0,.2,1) forwards;}
+  .chart-anim .c-trend{stroke-dasharray:1;stroke-dashoffset:1;animation:chartDraw 1.1s cubic-bezier(.4,0,.2,1) .15s forwards;}
+  .chart-anim .c-dot{transform-box:fill-box;transform-origin:center;animation:chartPop .4s ease-out backwards;animation-delay:var(--d,0ms);}
+  .chart-anim .c-fade{animation:chartFade .6s ease-out .5s backwards;}
+  .btn-primary,.btn-outline,.save-btn,.chip,.pool-btn,.move-btn,.x-btn,.add-set,.lib-btn,.edit-toggle,.streak-btn,.chart-opt .ib,.day-card .frame,.back{transition:transform .12s ease,filter .12s ease,box-shadow .2s ease;}
+  .btn-primary:active,.btn-outline:active,.save-btn:active,.chip:active,.pool-btn:active,.move-btn:active,.x-btn:active,.add-set:active,.lib-btn:active,.edit-toggle:active,.streak-btn:active,.chart-opt:active .ib,.day-card .frame:active,.back:active{transform:scale(.94);filter:brightness(1.35);}
+  .btn-primary:active,.save-btn:active{box-shadow:0 0 0 4px rgba(163,230,53,.25);}
+  @keyframes saveIn{from{opacity:0;}}
+  @keyframes saveCard{0%{transform:scale(.6);opacity:0;}60%{transform:scale(1.06);opacity:1;}100%{transform:scale(1);}}
+  @keyframes saveCheck{to{stroke-dashoffset:0;}}
+  @keyframes saveRing{0%{transform:scale(.8);opacity:.9;}100%{transform:scale(1.8);opacity:0;}}
+  .save-fx{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;animation:saveIn .25s ease-out;transition:opacity .35s;}
+  .save-fx.out{opacity:0;}
+  .save-fx .card{text-align:center;animation:saveCard .55s cubic-bezier(.3,1.4,.5,1);}
+  .save-fx .ring{position:relative;width:96px;height:96px;margin:0 auto 1rem;}
+  .save-fx .ring::after{content:'';position:absolute;inset:0;border-radius:50%;border:3px solid var(--lime);animation:saveRing .9s ease-out .35s backwards;}
+  .save-fx .ck{stroke-dasharray:1;stroke-dashoffset:1;animation:saveCheck .45s ease-out .3s forwards;}
+  .save-fx .sc{font-family:var(--font-mono);font-size:3rem;font-weight:700;line-height:1;margin:.4rem 0;}
+  @media (prefers-reduced-motion: reduce){.chart-anim *,.save-fx,.save-fx *{animation:none!important;stroke-dashoffset:0!important;}}
   .chart-opts{display:flex;justify-content:flex-end;gap:.5rem;margin-top:.6rem;}
   .chart-opt{display:flex;flex-direction:column;align-items:center;gap:.25rem;background:none;border:none;padding:0;cursor:pointer;color:var(--text-faint);}
   .chart-opt .ib{width:44px;height:40px;border:1px solid var(--border-hover);display:flex;align-items:center;justify-content:center;transition:border-color .15s,color .15s,background .15s;}
@@ -597,6 +620,30 @@ function importBackup(file){
     }catch(err){ alert('Fehler beim Importieren: ' + err.message); }
   };
   reader.readAsText(file);
+}
+/* Erfolgs-Animation nach SESSION SPEICHERN: Haken zeichnet sich, Score zählt hoch */
+function showSaveFx(session){
+  const old = document.querySelector('.save-fx'); if(old) old.remove();
+  let score = null; try{ const sc = computeScore(session); score = sc.overall; }catch(e){}
+  const gm = (()=>{ try{ return sessionGymMin(session); }catch(e){ return 0; } })();
+  const col = score != null ? getTier(Math.min(score,100)).color : 'var(--lime)';
+  const el = document.createElement('div');
+  el.className = 'save-fx';
+  el.innerHTML = `<div class="card">
+    <div class="ring"><svg viewBox="0 0 96 96" width="96" height="96"><circle cx="48" cy="48" r="44" fill="rgba(163,230,53,.1)" stroke="var(--lime)" stroke-width="3"/><path class="ck" pathLength="1" d="M30 49 l12 12 l24 -26" fill="none" stroke="var(--lime)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="eyebrow mono" style="color:var(--lime);letter-spacing:.25em;">SESSION GESPEICHERT</div>
+    ${score != null ? `<div class="sc" style="color:${col};"><span data-sfx-num>0</span>%</div><div class="mono" style="font-size:.65rem;color:var(--text-dim);letter-spacing:.15em;">TAGES-SCORE${gm ? ' · ' + gm + ' MIN' : ''}</div>` : (gm ? `<div class="mono" style="margin-top:.6rem;color:var(--text-dim);">${gm} MIN</div>` : '')}
+  </div>`;
+  document.body.appendChild(el);
+  const close = ()=>{ if(!el.isConnected) return; el.classList.add('out'); setTimeout(()=>el.remove(), 350); };
+  el.addEventListener('click', close);
+  const num = el.querySelector('[data-sfx-num]');
+  if(num && score != null){
+    const t0 = performance.now() + 450, dur = 900;
+    const step = now => { const k = Math.max(0, Math.min(1, (now - t0) / dur)); num.textContent = Math.round(score * (1 - Math.pow(1 - k, 3))); if(k < 1 && el.isConnected) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+  setTimeout(close, 2600);
 }
 let toastTimer = null;
 function showToast(msg){
@@ -2707,6 +2754,8 @@ function renderScoreChart(onlyTest){
   const ys = points.map(p=>p.y);
   const avgY = ys.reduce((a,b)=>a+b,0)/ys.length;
   const O = state.chartOpts || {};
+  const animKey = [onlyTest, filter, JSON.stringify(O), points.length, state.view].join('|');
+  const animate = window.__chartAnimKey !== animKey; window.__chartAnimKey = animKey;
   /* Trend: Ø der letzten 5 Sessions */
   const trend = ys.map((_,i)=>{ const w = ys.slice(Math.max(0, i-4), i+1); return w.reduce((a,b)=>a+b,0)/w.length; });
   /* Skala eng an die Daten (5er-Schritte, mind. 10 % hoch) */
@@ -2734,17 +2783,17 @@ function renderScoreChart(onlyTest){
   const MON = ['JAN','FEB','MÄR','APR','MAI','JUN','JUL','AUG','SEP','OKT','NOV','DEZ'];
   let lastM = '', lastX = -99;
   const months = points.map((p,i)=>{ const k = p.date.getFullYear()+'-'+p.date.getMonth(); if(k === lastM || X(i) - lastX < 24) { lastM = k; return ''; } lastM = k; lastX = X(i); return `<text x="${X(i).toFixed(1)}" y="${h-6}" fill="var(--text-faint)" font-size="8" font-family="JetBrains Mono, monospace" text-anchor="${i===0?'start':'middle'}">${MON[p.date.getMonth()]}</text>`; }).join('');
-  const dots = points.map((p,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${scaleY(p.y).toFixed(1)}" r="${r}" fill="${fDay ? fDay.accent : p.accent}" stroke="#000" stroke-width="${O.small ? 1 : 1.5}" style="cursor:pointer;" data-chart-point="${p.id}"></circle><circle cx="${X(i).toFixed(1)}" cy="${scaleY(p.y).toFixed(1)}" r="${Math.max(8, Math.min(16, stepX/2))}" fill="transparent" style="cursor:pointer;" data-chart-point="${p.id}"></circle>`).join('');
+  const dots = points.map((p,i)=>`<circle class="c-dot" style="--d:${Math.round(150 + i*900/n)}ms" cx="${X(i).toFixed(1)}" cy="${scaleY(p.y).toFixed(1)}" r="${r}" fill="${fDay ? fDay.accent : p.accent}" stroke="#000" stroke-width="${O.small ? 1 : 1.5}" style="cursor:pointer;" data-chart-point="${p.id}"></circle><circle cx="${X(i).toFixed(1)}" cy="${scaleY(p.y).toFixed(1)}" r="${Math.max(8, Math.min(16, stepX/2))}" fill="transparent" style="cursor:pointer;" data-chart-point="${p.id}"></circle>`).join('');
   return `
     ${chips}
     <div class="eyebrow mono" style="margin:0 0 .5rem;${fDay?`color:${lineColor};`:''}">${fDay ? escapeHtml(fDay.short || fDay.label) : title} · ${n} SESSIONS · Ø ${Math.round(avgY)}%</div>
     <div class="frame" style="--accent:${lineColor};padding:1rem;">
       <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
-      <svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block;">
+      <svg viewBox="0 0 ${w} ${h}" class="${animate?'chart-anim':''}" style="width:100%;height:auto;display:block;">
         ${chartYAxis(rangeMin, rangeMax, scaleY, padL, w, padR)}
-        ${O.trend ? avgLine : ''}
-        <path d="${pathD}" fill="none" stroke="${lineColor}" stroke-width="${O.trend ? 1 : 2.2}" opacity="${O.trend ? .35 : 1}"/>
-        ${O.trend ? `<path d="${trendD}" fill="none" stroke="${lineColor}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+        ${O.trend ? `<g class="c-fade">${avgLine}</g>` : ''}
+        <path class="c-line" pathLength="1" d="${pathD}" fill="none" stroke="${lineColor}" stroke-width="${O.trend ? 1 : 2.2}" opacity="${O.trend ? .35 : 1}"/>
+        ${O.trend ? `<path class="c-trend" pathLength="1" d="${trendD}" fill="none" stroke="${lineColor}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
         ${dots}
         ${O.months ? months : ''}
       </svg>
@@ -3585,7 +3634,7 @@ function attachListeners(){
     if(state.draft && state.draft.exercises.length>0){
       const clean = cleanSessionForSave(state.draft);
       if(!clean.exercises.length){ showToast('NOCH KEINE WERTE EINGETRAGEN'); return; }
-      state.sessions = [clean, ...state.sessions].sort((a,b)=> new Date(b.date) - new Date(a.date)); saveSessions(state.sessions); { const gm = sessionGymMin(clean); showToast(gm ? `SESSION GESPEICHERT · ${gm} MIN` : 'SESSION GESPEICHERT'); }
+      state.sessions = [clean, ...state.sessions].sort((a,b)=> new Date(b.date) - new Date(a.date)); saveSessions(state.sessions); showSaveFx(clean);
     }
     state.draft=null; state.view='home'; closeRestNotif(); render();
   }));
