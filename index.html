@@ -2788,16 +2788,16 @@ function renderFormPanel(){
   /* 7 · Status + Mini-Kurve (letzte 3 Wochen) */
   const a3 = avg(scored.slice(0,3).map(x=>x.v)), b3 = avg(scored.slice(3,6).map(x=>x.v));
   const d = b3 == null ? 0 : a3 - b3;
-  const st = d >= 2 ? ['AUFWÄRTS','var(--lime)'] : d <= -2 ? ['ABWÄRTS','var(--red)'] : ['STABIL','var(--blue, #38BDF8)'];
+  const st = d >= 2 ? ['AUFWÄRTS','var(--lime)'] : d <= -2 ? ['ABWÄRTS','var(--red)'] : ['STABIL','var(--sky)'];
   const cut = Date.now() - 21*86400000;
   let rec = scored.filter(x=>new Date(x.s.date).getTime() >= cut).reverse();
   if(rec.length < 3) rec = scored.slice(0,6).reverse();
   const ma = rec.map((_,i)=>avg(rec.slice(Math.max(0,i-2), i+1).map(x=>x.v)));
   let spark = '';
   if(ma.length >= 2){
-    const lo = Math.min(...ma) - 1, hi = Math.max(...ma) + 1, W = 180, H = 34;
+    const lo = Math.min(...ma) - 1, hi = Math.max(...ma) + 1, W = Math.round(Math.max(150, ((app && app.clientWidth) || 380) - 32 - 170)), H = 40;
     const X = i => 3 + i*(W-6)/(ma.length-1), Y = v => H - 3 - (v-lo)/(hi-lo)*(H-6);
-    spark = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;margin-top:.3rem;"><path d="${ma.map((v,i)=>`${i?'L':'M'} ${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join(' ')}" fill="none" stroke="${st[1]}" stroke-width="2" stroke-linejoin="round"/><circle cx="${X(ma.length-1).toFixed(1)}" cy="${Y(ma[ma.length-1]).toFixed(1)}" r="3" fill="${st[1]}"/></svg>`;
+    spark = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px;height:auto;display:block;margin-top:.3rem;"><path d="${ma.map((v,i)=>`${i?'L':'M'} ${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join(' ')}" fill="none" stroke="${st[1]}" stroke-width="2" stroke-linejoin="round"/><circle cx="${X(ma.length-1).toFixed(1)}" cy="${Y(ma[ma.length-1]).toFixed(1)}" r="3" fill="${st[1]}"/></svg>`;
   }
   const c7 = box(`<div style="display:flex;align-items:center;gap:.8rem;">
       <div class="mono" style="border:1px solid ${st[1]};color:${st[1]};padding:.5rem .6rem;font-size:.75rem;letter-spacing:.15em;white-space:nowrap;">${st[0]}</div>
@@ -2813,7 +2813,7 @@ function renderFormPanel(){
     const det = exerciseScoreDetail(last, n);
     if(!det) return '';
     let right;
-    if(det.isNew) right = `<span style="color:var(--blue, #38BDF8);">NEU</span>`;
+    if(det.isNew) right = `<span style="color:var(--sky);">NEU</span>`;
     else if(det.score == null) return '';
     else { const v = Math.round(det.score); right = `<span style="color:${col(v)};">${v >= 101 ? '▲' : v <= 99 ? '▼' : '●'} ${v}%</span>`; }
     return `<div style="display:flex;justify-content:space-between;gap:.6rem;padding:.35rem 0;border-bottom:1px dashed var(--border);font-size:.8rem;"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(n)}</span><span class="mono" style="white-space:nowrap;">${right}</span></div>`;
