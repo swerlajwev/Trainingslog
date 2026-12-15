@@ -2742,6 +2742,100 @@ function chartYAxis(rangeMin, rangeMax, scaleY, padL, w, padR, fs = 9){
   for(let v=Math.ceil(rangeMin/step)*step; v<=rangeMax; v+=step) ticks.push(v);
   return ticks.map(v=>`<line x1="${padL}" y1="${scaleY(v).toFixed(1)}" x2="${w-padR}" y2="${scaleY(v).toFixed(1)}" stroke="var(--border)" stroke-width="1" stroke-dasharray="2,4"/><text x="${padL-6}" y="${(scaleY(v)+fs*0.35).toFixed(1)}" fill="var(--text-faint)" font-size="${fs}" font-family="JetBrains Mono, monospace" text-anchor="end">${v}%</text>`).join('');
 }
+/* ===== STÄRKE-INDEX =====
+   Pro Übung: geschätztes 1RM (bester Satz) im Vergleich zum Startwert (Ø der ersten 3 Male).
+   Eine Übung zählt erst ab ihrem 3. Mal, damit neue/seltene Übungen nichts verzerren.
+   Pro Session: Durchschnitt über alle zählenden Übungen, in % über/unter dem Start. */
+let _sIdxCache = {sig:'', map:null};
+function strengthIndexMap(onlyTest){
+  const DAYS = getDayTypes();
+  const asc = [...sortedSessionsDesc()].reverse().filter(s=>{ const d = DAYS[s.dayType]; return d && (onlyTest ? isTestDay(d) : !isTestDay(d)); });
+  const sig = (onlyTest?'t':'n') + asc.length + (asc.length ? asc[asc.length-1].id + asc[asc.length-1].date : '') + JSON.stringify(asc.map(x=>(x.exercises||[]).length));
+  if(_sIdxCache.sig === sig) return _sIdxCache.map;
+  const occ = {};
+  asc.forEach(sess=>{
+    const seen = new Set();
+    (sess.exercises||[]).forEach(ex=>{
+      if(!ex.name || seen.has(ex.name)) return; seen.add(ex.name);
+      const e = bestE1RM(normSets(ex));
+      if(e > 0) (occ[ex.name] = occ[ex.name] || []).push({id:sess.id, e});
+    });
+  });
+  const per = {};
+  Object.values(occ).forEach(list=>{
+    if(list.length < 3) return;
+    const base = (list[0].e + list[1].e + list[2].e) / 3;
+    if(!base) return;
+    list.forEach((o,i)=>{ if(i < 2) return; (per[o.id] = per[o.id] || []).push((o.e / base - 1) * 100); });
+  });
+  const map = {};
+  Object.keys(per).forEach(id=>{ const a = per[id]; map[id] = Math.round(a.reduce((x,y)=>x+y,0) / a.length * 10) / 10; });
+  _sIdxCache = {sig, map};
+  return map;
+}
+
+/* ===== TAGESFORM: Status + Mini-Kurve, letzte Session pro Übung, diese vs. letzte Woche ===== */
+function renderFormPanel(){
+  const DAYS = getDayTypes();
+  const ss = sortedSessionsDesc().filter(s=>DAYS[s.dayType] && !isTestDay(DAYS[s.dayType]));
+  const scored = ss.map(s=>({s, v: computeScore(s).overall})).filter(x=>x.v != null);
+  if(!scored.length) return '';
+  const avg = a => a.length ? a.reduce((x,y)=>x+y,0) / a.length : null;
+  const col = v => v >= 103 ? 'var(--lime)' : v >= 98 ? 'var(--text-dim)' : 'var(--red)';
+  const box = (inner, extra='') => `<div class="frame form-card" style="padding:.8rem .9rem;margin-top:.6rem;${extra}"><span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>${inner}</div>`;
+  const lbl = t => `<div class="mono" style="font-size:.55rem;letter-spacing:.15em;color:var(--text-mute);">${t}</div>`;
+
+  /* 7 · Status + Mini-Kurve (letzte 3 Wochen) */
+  const a3 = avg(scored.slice(0,3).map(x=>x.v)), b3 = avg(scored.slice(3,6).map(x=>x.v));
+  const d = b3 == null ? 0 : a3 - b3;
+  const st = d >= 2 ? ['AUFWÄRTS','var(--lime)'] : d <= -2 ? ['ABWÄRTS','var(--red)'] : ['STABIL','var(--blue, #38BDF8)'];
+  const cut = Date.now() - 21*86400000;
+  let rec = scored.filter(x=>new Date(x.s.date).getTime() >= cut).reverse();
+  if(rec.length < 3) rec = scored.slice(0,6).reverse();
+  const ma = rec.map((_,i)=>avg(rec.slice(Math.max(0,i-2), i+1).map(x=>x.v)));
+  let spark = '';
+  if(ma.length >= 2){
+    const lo = Math.min(...ma) - 1, hi = Math.max(...ma) + 1, W = 180, H = 34;
+    const X = i => 3 + i*(W-6)/(ma.length-1), Y = v => H - 3 - (v-lo)/(hi-lo)*(H-6);
+    spark = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;margin-top:.3rem;"><path d="${ma.map((v,i)=>`${i?'L':'M'} ${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join(' ')}" fill="none" stroke="${st[1]}" stroke-width="2" stroke-linejoin="round"/><circle cx="${X(ma.length-1).toFixed(1)}" cy="${Y(ma[ma.length-1]).toFixed(1)}" r="3" fill="${st[1]}"/></svg>`;
+  }
+  const c7 = box(`<div style="display:flex;align-items:center;gap:.8rem;">
+      <div class="mono" style="border:1px solid ${st[1]};color:${st[1]};padding:.5rem .6rem;font-size:.75rem;letter-spacing:.15em;white-space:nowrap;">${st[0]}</div>
+      <div style="flex:1;min-width:0;">${lbl('FORM-TREND · 3 WOCHEN')}${spark}</div>
+    </div>`);
+
+  /* 8 · Letzte Session pro Übung */
+  const last = scored[0].s, lastV = scored[0].v, ld = DAYS[last.dayType];
+  const daysAgo = Math.floor((new Date().setHours(0,0,0,0) - new Date(last.date).setHours(0,0,0,0)) / 86400000);
+  const when = daysAgo <= 0 ? 'HEUTE' : daysAgo === 1 ? 'GESTERN' : new Date(last.date).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'});
+  const names = [...new Set((last.exercises||[]).map(e=>e.name).filter(Boolean))];
+  const rows = names.map(n=>{
+    const det = exerciseScoreDetail(last, n);
+    if(!det) return '';
+    let right;
+    if(det.isNew) right = `<span style="color:var(--blue, #38BDF8);">NEU</span>`;
+    else if(det.score == null) return '';
+    else { const v = Math.round(det.score); right = `<span style="color:${col(v)};">${v >= 101 ? '▲' : v <= 99 ? '▼' : '●'} ${v}%</span>`; }
+    return `<div style="display:flex;justify-content:space-between;gap:.6rem;padding:.35rem 0;border-bottom:1px dashed var(--border);font-size:.8rem;"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(n)}</span><span class="mono" style="white-space:nowrap;">${right}</span></div>`;
+  }).join('');
+  const c8 = box(`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.3rem;">${lbl(`LETZTE SESSION · ${escapeHtml(ld ? (ld.short || ld.label) : '')} · ${when}`)}<span class="mono" style="color:${col(lastV)};font-size:.9rem;">${lastV}%</span></div>${rows}`, 'cursor:pointer;" data-chart-point="' + last.id);
+
+  /* 9 · Diese vs. letzte Woche */
+  const thisK = weekMondayKey(new Date()), lastK = weekMondayKey(Date.now() - 7*86400000);
+  const tw = scored.filter(x=>weekMondayKey(x.s.date) === thisK).map(x=>x.v);
+  const lw = scored.filter(x=>weekMondayKey(x.s.date) === lastK).map(x=>x.v);
+  const ta = avg(tw), la = avg(lw);
+  const pct = v => v == null ? 0 : Math.max(4, Math.min(100, (v - 90) / 25 * 100));
+  const bar = (label, v, on) => `<div style="display:flex;align-items:center;gap:.5rem;margin-top:.45rem;"><span class="mono" style="width:4.6rem;font-size:.6rem;letter-spacing:.1em;color:${on?'var(--lime)':'var(--text-mute)'};">${label}</span><div style="flex:1;height:10px;background:var(--border);"><div style="width:${pct(v)}%;height:100%;background:${on?'var(--lime)':'var(--text-faint)'};"></div></div><span class="mono" style="width:2.6rem;text-align:right;font-size:.75rem;color:${on?'var(--lime)':'var(--text-dim)'};">${v == null ? '–' : Math.round(v) + '%'}</span></div>`;
+  const goal = (getTrainSettings() || {}).weekGoal;
+  const cnt = ss.filter(x=>weekMondayKey(x.date) === thisK).length;
+  const dd = ta != null && la != null ? Math.round(ta - la) : null;
+  const foot = `${dd != null ? (dd >= 0 ? `▲ +${dd}%` : `▼ ${dd}%`) + ' · ' : ''}${cnt}${goal ? ' VON ' + goal : ''} SESSION${cnt===1?'':'S'} DIESE WOCHE`;
+  const c9 = box(`${lbl('Ø TAGESFORM')}${bar('LETZTE WO', la, false)}${bar('DIESE WO', ta, true)}<div class="mono" style="font-size:.58rem;letter-spacing:.1em;margin-top:.55rem;color:${dd == null ? 'var(--text-mute)' : dd >= 0 ? 'var(--lime)' : 'var(--red)'};">${foot}</div>`);
+
+  return `<div class="eyebrow mono" style="margin-top:1.6rem;">TAGESFORM</div>${c7}${c8}${c9}`;
+}
+
 /* Raus-/Reinzoomen: Punkte gleiten von der alten an die neue Position */
 function captureChartGeom(){
   const m = {};
@@ -2753,7 +2847,7 @@ function animateChartFrom(old){
   if(!dots.length || !old) return;
   const svg = dots[0].ownerSVGElement, rect = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
   const sx = vb.width / rect.width, sy = vb.height / rect.height;
-  const line = svg.querySelector('.c-line'), trendP = svg.querySelector('.c-trend');
+  const line = svg.querySelector('.c-line'), trendP = svg.querySelector('.c-trend'), area = svg.querySelector('.c-area');
   const data = dots.map((c,i)=>{
     const tx = +c.getAttribute('cx'), ty = +c.getAttribute('cy'), tt = +c.getAttribute('data-ty');
     const o = old[c.getAttribute('data-chart-point')];
@@ -2772,6 +2866,7 @@ function animateChartFrom(old){
     data.forEach((d,i)=>{ const y = d.fy + (d.ty - d.fy) * k; d.c.setAttribute('cx', xs[i].toFixed(1)); d.c.setAttribute('cy', y.toFixed(1)); if(d.hit){ d.hit.setAttribute('cx', xs[i].toFixed(1)); d.hit.setAttribute('cy', y.toFixed(1)); } });
     if(line) line.setAttribute('d', data.map((d,i)=>`${i?'L':'M'} ${xs[i].toFixed(1)} ${d.c.getAttribute('cy')}`).join(' '));
     if(trendP) trendP.setAttribute('d', data.map((d,i)=>`${i?'L':'M'} ${xs[i].toFixed(1)} ${d.tt.toFixed(1)}`).join(' '));
+    if(area){ const y0 = area.getAttribute('data-y0'); area.setAttribute('d', data.map((d,i)=>`${i?'L':'M'} ${xs[i].toFixed(1)} ${d.tt.toFixed(1)}`).join(' ') + ` L ${xs[xs.length-1].toFixed(1)} ${y0} L ${xs[0].toFixed(1)} ${y0} Z`); }
     if(k < 1 && svg.isConnected) requestAnimationFrame(frame); else svg.classList.remove('chart-zooming');
   };
   requestAnimationFrame(frame);
@@ -2803,11 +2898,15 @@ function renderScoreChart(onlyTest){
     return `${chips}<div class="eyebrow mono" style="margin:0 0 .5rem;color:${lineColor};">${title} · ${chronological.length} SESSION</div>
       <div class="empty">Erst ${chronological.length} Session${sc && sc.overall!=null ? ` (${sc.overall}%)` : ''} – ab 2 Sessions gibt's ein Diagramm.</div>`;
   }
-  const points = chronological.map(s=>{
-    const sc = computeScore(s);
+  const idxMap = strengthIndexMap(onlyTest);
+  const points = chronological.filter(s=>idxMap[s.id] != null).map(s=>{
     const day = DAYS[s.dayType];
-    return { y: Math.max(0, Math.min(110, sc.overall ?? 0)), accent: day ? day.accent : 'var(--lime)', id: s.id, date: new Date(s.date) };
+    return { y: idxMap[s.id], accent: day ? day.accent : 'var(--lime)', id: s.id, date: new Date(s.date) };
   });
+  if(points.length < 2){
+    return `${chips}<div class="eyebrow mono" style="margin:0 0 .5rem;color:${lineColor};">STÄRKE-INDEX</div>
+      <div class="empty">Noch zu wenig Daten. Eine Übung zählt ab dem 3. Mal – trainier noch ein paar Sessions, dann erscheint dein Stärke-Index.</div>`;
+  }
   const O = Object.assign({}, state.chartOpts || {}, {fit:true, months:true});
   /* Trend über ALLE Sessions des Filters rechnen, damit er am Anfang des Zeitraums stimmt */
   const allYs = points.map(p=>p.y);
@@ -2833,9 +2932,9 @@ function renderScoreChart(onlyTest){
   const animate = !window.__chartSkipAnim && window.__chartAnimKey !== animKey; window.__chartAnimKey = animKey; window.__chartSkipAnim = false;
   /* Skala eng an die Daten (5er-Schritte, mind. 10 % hoch) */
   const dataMin = Math.min(...ys, ...(O.trend ? trend : [])), dataMax = Math.max(...ys, ...(O.trend ? trend : []));
-  let rangeMin = Math.max(0, Math.floor((dataMin - 2) / 5) * 5);
-  let rangeMax = Math.min(115, Math.ceil((dataMax + 2) / 5) * 5);
-  if(rangeMax - rangeMin < 10){ rangeMin = Math.max(0, rangeMax - 10); }
+  let rangeMin = Math.min(0, Math.floor((dataMin - 1) / 5) * 5);
+  let rangeMax = Math.max(5, Math.ceil((dataMax + 1) / 5) * 5);
+  if(rangeMax - rangeMin < 10){ rangeMax = rangeMin + 10; }
   /* Größe in echten Pixeln */
   const appW = (app && app.clientWidth) || 380;
   const isWide = appW >= 560;
@@ -2859,11 +2958,13 @@ function renderScoreChart(onlyTest){
   const ticks = []; for(let v=Math.ceil(rangeMin/step)*step; v<=rangeMax; v+=step) ticks.push(v);
   const font = `font-family="JetBrains Mono, monospace"`;
   const gridLines = ticks.map(v=>`<line x1="${scroll?0:padL}" y1="${scaleY(v).toFixed(1)}" x2="${cw-padR}" y2="${scaleY(v).toFixed(1)}" stroke="var(--border)" stroke-width="1" stroke-dasharray="2,4"/>`).join('');
-  const yLabels = (xr) => ticks.map(v=>`<text x="${xr}" y="${(scaleY(v)+FS*0.35).toFixed(1)}" fill="var(--text-faint)" font-size="${FS}" ${font} text-anchor="end">${v}%</text>`).join('');
+  const yLabels = (xr) => ticks.map(v=>`<text x="${xr}" y="${(scaleY(v)+FS*0.35).toFixed(1)}" fill="var(--text-faint)" font-size="${FS}" ${font} text-anchor="end">${v > 0 ? '+' : ''}${v}%</text>`).join('');
   const pathD = pts.map((p,i)=> `${i===0?'M':'L'} ${X(i).toFixed(1)} ${scaleY(p.y).toFixed(1)}`).join(' ');
   const trendD = trend.map((v,i)=> `${i===0?'M':'L'} ${X(i).toFixed(1)} ${scaleY(v).toFixed(1)}`).join(' ');
   const yAvg = scaleY(avgY).toFixed(1);
-  const avgLine = `<line x1="${scroll?0:padL}" y1="${yAvg}" x2="${cw-padR}" y2="${yAvg}" stroke="var(--text-dim)" stroke-width="1" stroke-dasharray="4,3"/>`;
+  const y0 = scaleY(0).toFixed(1);
+  const avgLine = `<line x1="${scroll?0:padL}" y1="${y0}" x2="${cw-padR}" y2="${y0}" stroke="var(--text-mute)" stroke-width="1"/>`;
+  const areaD = trend.length ? `${trendD} L ${X(trend.length-1).toFixed(1)} ${y0} L ${X(0).toFixed(1)} ${y0} Z` : '';
   const avgLabel = (x) => `<text x="${x}" y="${(+yAvg-4).toFixed(1)}" fill="var(--text-dim)" font-size="${FS}" ${font}>Ø ${Math.round(avgY)}%</text>`;
   /* Monate unten: beim ersten Punkt jedes Monats */
   const MON = ['JAN','FEB','MÄR','APR','MAI','JUN','JUL','AUG','SEP','OKT','NOV','DEZ'];
@@ -2872,11 +2973,15 @@ function renderScoreChart(onlyTest){
   const dots = pts.map((p,i)=>`<circle class="c-dot" data-ty="${scaleY(trend[i]).toFixed(1)}" style="--d:${Math.round(150 + i*900/n)}ms;cursor:pointer;${O.dots ? '' : 'display:none;'}" cx="${X(i).toFixed(1)}" cy="${scaleY(p.y).toFixed(1)}" r="${r}" fill="${fDay ? fDay.accent : p.accent}" stroke="#000" stroke-width="1" data-chart-point="${p.id}"></circle><circle cx="${X(i).toFixed(1)}" cy="${scaleY(p.y).toFixed(1)}" r="${Math.max(10, Math.min(16, stepX/2))}" fill="transparent" style="cursor:pointer;" data-chart-point="${p.id}"></circle>`).join('');
   const plot = `
         ${gridLines}
-        ${O.trend ? `<g class="c-fade">${avgLine}${scroll ? '' : avgLabel(padL+3)}</g>` : ''}
+        ${avgLine}
+        ${O.trend ? `<path class="c-area c-fade" data-y0="${y0}" d="${areaD}" fill="${lineColor}" fill-opacity=".1" stroke="none"/>` : ''}
         <path class="c-line" pathLength="1" d="${pathD}" fill="none" stroke="${lineColor}" stroke-width="${O.trend ? 1.3 : 2.2}" opacity="${O.trend ? .4 : 1}"/>
         ${O.trend ? `<path class="c-trend" pathLength="1" d="${trendD}" fill="none" stroke="${lineColor}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
         ${dots}
         ${months}`;
+  const headVal = Math.round(allTrend[allTrend.length-1]);
+  let monthDelta = null;
+  { const cutM = Date.now() - 30*86400000; const k = points.findIndex(p=>p.date.getTime() >= cutM); if(k > 0) monthDelta = Math.round(allTrend[allTrend.length-1] - allTrend[k-1]); }
   const zoomIc = zoomAll
     ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="M21 21l-6-6M7 10h6M10 7v6"/></svg>'
     : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="M21 21l-6-6M7 10h6"/></svg>';
@@ -2892,14 +2997,18 @@ function renderScoreChart(onlyTest){
     : `<svg viewBox="0 0 ${w} ${h}" class="${animate?'chart-anim':''}" style="width:100%;height:auto;display:block;">${yLabels(padL-6)}${plot}</svg>`;
   return `
     ${chips}
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin:0 0 .5rem;">
-      <div class="eyebrow mono" style="margin:0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${fDay?`color:${lineColor};`:''}">${fDay ? escapeHtml(fDay.short || fDay.label) + ' · ' : ''}Ø ${Math.round(avgY)}% · ${n}×</div>
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:.5rem;margin:0 0 .6rem;">
+      <div style="min-width:0;">
+        <div class="eyebrow mono" style="margin:0;${fDay?`color:${lineColor};`:''}">STÄRKE-INDEX${fDay ? ' · ' + escapeHtml(fDay.short || fDay.label) : ''}</div>
+        <div class="mono" style="font-size:2rem;line-height:1.1;color:${headVal >= 0 ? lineColor : 'var(--red)'};">${headVal > 0 ? '+' : ''}${headVal}%</div>
+        <div class="mono" style="font-size:.55rem;letter-spacing:.12em;color:var(--text-mute);">${headVal >= 0 ? 'STÄRKER' : 'SCHWÄCHER'} SEIT ${MON[points[0].date.getMonth()]} · ${points.length} SESSIONS</div>${monthDelta != null ? `<div class="mono" style="font-size:.55rem;letter-spacing:.12em;margin-top:.15rem;color:${monthDelta >= 0 ? 'var(--lime)' : 'var(--red)'};">${monthDelta >= 0 ? '▲ +' : '▼ '}${monthDelta}% LETZTER MONAT</div>` : ''}
+      </div>
       ${rangeBtns}
     </div>
     <div class="frame" style="--accent:${lineColor};padding:${framePad}px;">
       <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
       ${svgBody}
-      ${O.trend ? `<div class="mono" style="font-size:.6rem;color:var(--text-mute);text-align:center;margin-top:.4rem;">dick = Trend (letzte 5) · gestrichelt = Ø</div>` : ''}
+      ${O.trend ? `<div class="mono" style="font-size:.6rem;color:var(--text-mute);text-align:center;margin-top:.4rem;">dick = Trend (letzte 5) · 0 % = dein Start</div>` : ''}
     </div>
     <div class="chart-opts">${[['dots','PUNKTE',ICON.optDots],['trend','TREND',ICON.optTrend]].map(([k,l,ic])=>`<button class="chart-opt mono ${O[k]?'on':''}" data-chart-opt="${k}" aria-pressed="${O[k]?'true':'false'}"><span class="ib">${ic}</span><span class="lb">${l}</span></button>`).join('')}</div>`;
 }
@@ -2967,6 +3076,7 @@ function renderHome(){
     </div>
     <div class="day-grid">${cards || `<div class="empty">Keine ${tab==='tests'?'Test-':''}Tage vorhanden.</div>`}</div>
     ${renderScoreChart(tab === 'tests')}
+    ${tab === 'tests' ? '' : renderFormPanel()}
     ${archiveBlock}
   `;
 }

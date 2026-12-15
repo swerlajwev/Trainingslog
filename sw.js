@@ -1,4 +1,4 @@
-const CACHE = "trainingslog-v72";
+const CACHE = "trainingslog-v73";
 const ASSETS = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {
