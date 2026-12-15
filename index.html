@@ -2955,10 +2955,10 @@ function renderScoreChart(onlyTest){
   const w = Math.round(Math.max(260, Math.min(900, appW - 32 - framePad*2 - 2)));
   const h = Math.round(isWide ? Math.max(280, Math.min(360, w * 0.4)) : Math.max(250, Math.min(300, w * 0.85)));
   const FS = isWide ? 12 : 11;
-  const padL = isWide ? 46 : 36, padR = isWide ? 16 : 10, padT = 14, padB = 28;
+  const padL = isWide ? 46 : 44, padR = isWide ? 16 : 10, padT = 14, padB = 28;
   window.__chartW = w;
   /* Wischen: wenn die Punkte zu eng werden, wird das Diagramm breiter und horizontal scrollbar */
-  const MIN_STEP = isWide ? 14 : 26;
+  const MIN_STEP = isWide ? 8 : 7;   /* erst bei sehr vielen Sessions wischen */
   const fitStep = (w - padL - padR) / (n-1);
   const scroll = !zoomAll && fitStep < MIN_STEP;
   const stepX = scroll ? MIN_STEP : fitStep;
@@ -2966,7 +2966,7 @@ function renderScoreChart(onlyTest){
   const cw = scroll ? Math.round(plotL + (n-1)*stepX + padR + 6) : w;
   const X = i => plotL + i*stepX;
   const scaleY = v => h - padB - ((v - rangeMin) / (rangeMax - rangeMin)) * (h - padT - padB);
-  const r = Math.max(isWide ? 3.2 : 4, Math.min(isWide ? 6 : 5.5, stepX * 0.4));
+  const r = Math.max(3, Math.min(isWide ? 6 : 5.5, stepX * 0.4));
   const step = (rangeMax - rangeMin) > 80 ? 20 : (rangeMax - rangeMin) > 40 ? 10 : 5;
   const ticks = []; for(let v=Math.ceil(rangeMin/step)*step; v<=rangeMax; v+=step) ticks.push(v);
   const font = `font-family="JetBrains Mono, monospace"`;
