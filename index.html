@@ -245,9 +245,12 @@
   .save-fx .sc{font-family:var(--font-mono);font-size:3rem;font-weight:700;line-height:1;margin:.4rem 0;}
   @media (prefers-reduced-motion: reduce){.chart-anim *,.save-fx,.save-fx *{animation:none!important;stroke-dashoffset:0!important;}}
   .range-row{display:flex;gap:.3rem;flex-shrink:0;}
-  .range-btn{background:none;border:1px solid var(--border-hover);color:var(--text-faint);font-size:.6rem;letter-spacing:.1em;padding:.35rem .55rem;cursor:pointer;}
+  .range-btn{background:none;border:1px solid var(--border-hover);color:var(--text-faint);font-size:.6rem;letter-spacing:.08em;padding:.35rem .45rem;cursor:pointer;}
   .range-btn.on{border-color:var(--lime);color:var(--lime);background:rgba(163,230,53,.08);}
   .range-btn:active{transform:scale(.94);}
+  .zoom-btn{display:flex;align-items:center;justify-content:center;padding:.3rem .5rem;}
+  @keyframes zoomFade{from{opacity:0;}}
+  .chart-zooming .c-fade, .chart-zooming text, .chart-zooming line{animation:zoomFade .5s ease-out .35s backwards;}
   .chart-scroll-wrap{display:flex;align-items:flex-start;}
   .chart-yaxis{flex-shrink:0;display:block;}
   .chart-scroll{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;flex:1;min-width:0;}
@@ -2739,6 +2742,40 @@ function chartYAxis(rangeMin, rangeMax, scaleY, padL, w, padR, fs = 9){
   for(let v=Math.ceil(rangeMin/step)*step; v<=rangeMax; v+=step) ticks.push(v);
   return ticks.map(v=>`<line x1="${padL}" y1="${scaleY(v).toFixed(1)}" x2="${w-padR}" y2="${scaleY(v).toFixed(1)}" stroke="var(--border)" stroke-width="1" stroke-dasharray="2,4"/><text x="${padL-6}" y="${(scaleY(v)+fs*0.35).toFixed(1)}" fill="var(--text-faint)" font-size="${fs}" font-family="JetBrains Mono, monospace" text-anchor="end">${v}%</text>`).join('');
 }
+/* Raus-/Reinzoomen: Punkte gleiten von der alten an die neue Position */
+function captureChartGeom(){
+  const m = {};
+  app.querySelectorAll('circle.c-dot').forEach(c=>{ const r = c.getBoundingClientRect(); m[c.getAttribute('data-chart-point')] = {x: r.left + r.width/2, y: r.top + r.height/2}; });
+  return m;
+}
+function animateChartFrom(old){
+  const dots = [...app.querySelectorAll('circle.c-dot')];
+  if(!dots.length || !old) return;
+  const svg = dots[0].ownerSVGElement, rect = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
+  const sx = vb.width / rect.width, sy = vb.height / rect.height;
+  const line = svg.querySelector('.c-line'), trendP = svg.querySelector('.c-trend');
+  const data = dots.map((c,i)=>{
+    const tx = +c.getAttribute('cx'), ty = +c.getAttribute('cy'), tt = +c.getAttribute('data-ty');
+    const o = old[c.getAttribute('data-chart-point')];
+    const fx = o ? (o.x - rect.left) * sx : -30 - (dots.length - i) * 4;
+    const fy = o ? (o.y - rect.top) * sy : ty;
+    return {c, hit: c.nextElementSibling, tx, ty, tt, fx, fy};
+  });
+  svg.classList.add('chart-zooming');
+  if(line){ line.style.strokeDasharray = 'none'; }
+  if(trendP){ trendP.style.strokeDasharray = 'none'; }
+  const t0 = performance.now(), dur = 700;
+  const ease = k => k < .5 ? 4*k*k*k : 1 - Math.pow(-2*k + 2, 3)/2;
+  const frame = now => {
+    const k = ease(Math.min(1, (now - t0) / dur));
+    const xs = data.map(d => d.fx + (d.tx - d.fx) * k);
+    data.forEach((d,i)=>{ const y = d.fy + (d.ty - d.fy) * k; d.c.setAttribute('cx', xs[i].toFixed(1)); d.c.setAttribute('cy', y.toFixed(1)); if(d.hit){ d.hit.setAttribute('cx', xs[i].toFixed(1)); d.hit.setAttribute('cy', y.toFixed(1)); } });
+    if(line) line.setAttribute('d', data.map((d,i)=>`${i?'L':'M'} ${xs[i].toFixed(1)} ${d.c.getAttribute('cy')}`).join(' '));
+    if(trendP) trendP.setAttribute('d', data.map((d,i)=>`${i?'L':'M'} ${xs[i].toFixed(1)} ${d.tt.toFixed(1)}`).join(' '));
+    if(k < 1 && svg.isConnected) requestAnimationFrame(frame); else svg.classList.remove('chart-zooming');
+  };
+  requestAnimationFrame(frame);
+}
 function renderScoreChart(onlyTest){
   const DAYS = getDayTypes();
   const allSessions = state.sessions.filter(s => {
@@ -2777,7 +2814,8 @@ function renderScoreChart(onlyTest){
   const allTrend = allYs.map((_,i)=>{ const w = allYs.slice(Math.max(0, i-4), i+1); return w.reduce((a,b)=>a+b,0)/w.length; });
   /* Zeitraum: 1M / 3M / ALLE */
   const RANGES = [['1m','1M',31],['3m','3M',92],['all','ALLE',0]];
-  let range = state.chartRange || '1m';
+  const zoomAll = !!state.chartZoomAll;   /* Raus-Zoom: alle Sessions auf einmal, ohne Wischen */
+  let range = zoomAll ? 'all' : (state.chartRange || '1m');
   const rDef = RANGES.find(x=>x[0]===range) || RANGES[0];
   let startIdx = 0;
   if(rDef[2]){
@@ -2792,7 +2830,7 @@ function renderScoreChart(onlyTest){
   const avgY = ys.reduce((a,b)=>a+b,0)/ys.length;
   const n = pts.length;
   const animKey = [onlyTest, filter, JSON.stringify(O), points.length, range, state.view].join('|');
-  const animate = window.__chartAnimKey !== animKey; window.__chartAnimKey = animKey;
+  const animate = !window.__chartSkipAnim && window.__chartAnimKey !== animKey; window.__chartAnimKey = animKey; window.__chartSkipAnim = false;
   /* Skala eng an die Daten (5er-Schritte, mind. 10 % hoch) */
   const dataMin = Math.min(...ys, ...(O.trend ? trend : [])), dataMax = Math.max(...ys, ...(O.trend ? trend : []));
   let rangeMin = Math.max(0, Math.floor((dataMin - 2) / 5) * 5);
@@ -2810,7 +2848,7 @@ function renderScoreChart(onlyTest){
   /* Wischen: wenn die Punkte zu eng werden, wird das Diagramm breiter und horizontal scrollbar */
   const MIN_STEP = isWide ? 14 : 26;
   const fitStep = (w - padL - padR) / (n-1);
-  const scroll = fitStep < MIN_STEP;
+  const scroll = !zoomAll && fitStep < MIN_STEP;
   const stepX = scroll ? MIN_STEP : fitStep;
   const plotL = scroll ? 12 : padL;                      /* im Scroll-Modus steht die Y-Achse separat links */
   const cw = scroll ? Math.round(plotL + (n-1)*stepX + padR + 6) : w;
@@ -2831,7 +2869,7 @@ function renderScoreChart(onlyTest){
   const MON = ['JAN','FEB','MÄR','APR','MAI','JUN','JUL','AUG','SEP','OKT','NOV','DEZ'];
   let lastM = '', lastX = -99;
   const months = pts.map((p,i)=>{ const k = p.date.getFullYear()+'-'+p.date.getMonth(); if(k === lastM || X(i) - lastX < 40) { lastM = k; return ''; } lastM = k; lastX = X(i); return `<text x="${X(i).toFixed(1)}" y="${h-8}" fill="var(--text-faint)" font-size="${FS}" ${font} text-anchor="${i===0?'start':'middle'}">${MON[p.date.getMonth()]}</text>`; }).join('');
-  const dots = pts.map((p,i)=>`<circle class="c-dot" style="--d:${Math.round(150 + i*900/n)}ms;cursor:pointer;${O.dots ? '' : 'display:none;'}" cx="${X(i).toFixed(1)}" cy="${scaleY(p.y).toFixed(1)}" r="${r}" fill="${fDay ? fDay.accent : p.accent}" stroke="#000" stroke-width="1" data-chart-point="${p.id}"></circle><circle cx="${X(i).toFixed(1)}" cy="${scaleY(p.y).toFixed(1)}" r="${Math.max(10, Math.min(16, stepX/2))}" fill="transparent" style="cursor:pointer;" data-chart-point="${p.id}"></circle>`).join('');
+  const dots = pts.map((p,i)=>`<circle class="c-dot" data-ty="${scaleY(trend[i]).toFixed(1)}" style="--d:${Math.round(150 + i*900/n)}ms;cursor:pointer;${O.dots ? '' : 'display:none;'}" cx="${X(i).toFixed(1)}" cy="${scaleY(p.y).toFixed(1)}" r="${r}" fill="${fDay ? fDay.accent : p.accent}" stroke="#000" stroke-width="1" data-chart-point="${p.id}"></circle><circle cx="${X(i).toFixed(1)}" cy="${scaleY(p.y).toFixed(1)}" r="${Math.max(10, Math.min(16, stepX/2))}" fill="transparent" style="cursor:pointer;" data-chart-point="${p.id}"></circle>`).join('');
   const plot = `
         ${gridLines}
         ${O.trend ? `<g class="c-fade">${avgLine}${scroll ? '' : avgLabel(padL+3)}</g>` : ''}
@@ -2839,7 +2877,10 @@ function renderScoreChart(onlyTest){
         ${O.trend ? `<path class="c-trend" pathLength="1" d="${trendD}" fill="none" stroke="${lineColor}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
         ${dots}
         ${months}`;
-  const rangeBtns = `<div class="range-row">${RANGES.map(([k,l])=>`<button class="range-btn mono ${range===k?'on':''}" data-chart-range="${k}">${l}</button>`).join('')}</div>`;
+  const zoomIc = zoomAll
+    ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="M21 21l-6-6M7 10h6M10 7v6"/></svg>'
+    : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="M21 21l-6-6M7 10h6"/></svg>';
+  const rangeBtns = `<div class="range-row">${RANGES.map(([k,l])=>`<button class="range-btn mono ${!zoomAll && range===k?'on':''}" data-chart-range="${k}">${l}</button>`).join('')}<button class="range-btn zoom-btn ${zoomAll?'on':''}" data-chart-zoom="1" aria-label="${zoomAll?'Wieder reinzoomen':'Alle Sessions auf einmal'}">${zoomIc}</button></div>`;
   const svgBody = scroll
     ? `<div class="chart-scroll-wrap">
         <svg class="chart-yaxis" viewBox="0 0 ${padL} ${h}" width="${padL}" height="${h}">${yLabels(padL-6)}</svg>
@@ -2852,7 +2893,7 @@ function renderScoreChart(onlyTest){
   return `
     ${chips}
     <div style="display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin:0 0 .5rem;">
-      <div class="eyebrow mono" style="margin:0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${fDay?`color:${lineColor};`:''}">${fDay ? escapeHtml(fDay.short || fDay.label) : 'VERLAUF'} · ${n} · Ø ${Math.round(avgY)}%</div>
+      <div class="eyebrow mono" style="margin:0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${fDay?`color:${lineColor};`:''}">${fDay ? escapeHtml(fDay.short || fDay.label) + ' · ' : ''}Ø ${Math.round(avgY)}% · ${n}×</div>
       ${rangeBtns}
     </div>
     <div class="frame" style="--accent:${lineColor};padding:${framePad}px;">
@@ -3754,7 +3795,8 @@ function attachListeners(){
   app.querySelectorAll('[data-profile-gender]').forEach(el=>el.addEventListener('click', ()=>{ state.profile.gender = el.getAttribute('data-profile-gender'); render(); }));
   app.querySelectorAll('[data-profile-exp]').forEach(el=>el.addEventListener('click', ()=>{ state.profile.experience = el.getAttribute('data-profile-exp'); render(); }));
   app.querySelectorAll('[data-profile-save]').forEach(el=>el.addEventListener('click', ()=>{ saveProfile(state.profile); showToast('✓ PROFIL GESPEICHERT'); render(); }));
-  app.querySelectorAll('[data-chart-range]').forEach(el=>el.addEventListener('click', ()=>{ state.chartRange = el.getAttribute('data-chart-range'); try{ localStorage.setItem('trainingslog-chart-range', state.chartRange); }catch(e){} render(); }));
+  app.querySelectorAll('[data-chart-zoom]').forEach(el=>el.addEventListener('click', ()=>{ const old = captureChartGeom(); state.chartZoomAll = !state.chartZoomAll; window.__chartSkipAnim = true; render(); animateChartFrom(old); }));
+  app.querySelectorAll('[data-chart-range]').forEach(el=>el.addEventListener('click', ()=>{ state.chartZoomAll = false; state.chartRange = el.getAttribute('data-chart-range'); try{ localStorage.setItem('trainingslog-chart-range', state.chartRange); }catch(e){} render(); }));
   app.querySelectorAll('[data-chart-scroll]').forEach(el=>{ el.scrollLeft = el.scrollWidth; });
   app.querySelectorAll('[data-chart-opt]').forEach(el=>el.addEventListener('click', ()=>{ const k = el.getAttribute('data-chart-opt'); state.chartOpts[k] = !state.chartOpts[k]; try{ localStorage.setItem('trainingslog-chart-opts', JSON.stringify(state.chartOpts)); }catch(e){} render(); }));
   app.querySelectorAll('[data-chart-filter]').forEach(el=>el.addEventListener('click', ()=>{ state.chartFilter = el.getAttribute('data-chart-filter'); render(); }));
