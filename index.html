@@ -250,7 +250,7 @@
   .range-btn:active{transform:scale(.94);}
   .zoom-btn{display:flex;align-items:center;justify-content:center;padding:.3rem .5rem;}
   @keyframes zoomFade{from{opacity:0;}}
-  .chart-zooming .c-fade, .chart-zooming text, .chart-zooming line{animation:zoomFade .5s ease-out .35s backwards;}
+  .chart-zooming text{animation:zoomFade .4s ease-out .3s backwards;}
   .chart-scroll-wrap{display:flex;align-items:flex-start;}
   .chart-yaxis{flex-shrink:0;display:block;}
   .chart-scroll{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;flex:1;min-width:0;}
@@ -3795,7 +3795,7 @@ function attachListeners(){
   app.querySelectorAll('[data-profile-gender]').forEach(el=>el.addEventListener('click', ()=>{ state.profile.gender = el.getAttribute('data-profile-gender'); render(); }));
   app.querySelectorAll('[data-profile-exp]').forEach(el=>el.addEventListener('click', ()=>{ state.profile.experience = el.getAttribute('data-profile-exp'); render(); }));
   app.querySelectorAll('[data-profile-save]').forEach(el=>el.addEventListener('click', ()=>{ saveProfile(state.profile); showToast('✓ PROFIL GESPEICHERT'); render(); }));
-  app.querySelectorAll('[data-chart-zoom]').forEach(el=>el.addEventListener('click', ()=>{ const old = captureChartGeom(); state.chartZoomAll = !state.chartZoomAll; window.__chartSkipAnim = true; render(); animateChartFrom(old); }));
+  app.querySelectorAll('[data-chart-zoom]').forEach(el=>el.addEventListener('click', ()=>{ const old = captureChartGeom(); state.chartZoomAll = !state.chartZoomAll; if(!state.chartZoomAll && (state.chartRange || '1m') === 'all'){ state.chartRange = '1m'; try{ localStorage.setItem('trainingslog-chart-range', '1m'); }catch(e){} } window.__chartSkipAnim = true; render(); animateChartFrom(old); }));
   app.querySelectorAll('[data-chart-range]').forEach(el=>el.addEventListener('click', ()=>{ state.chartZoomAll = false; state.chartRange = el.getAttribute('data-chart-range'); try{ localStorage.setItem('trainingslog-chart-range', state.chartRange); }catch(e){} render(); }));
   app.querySelectorAll('[data-chart-scroll]').forEach(el=>{ el.scrollLeft = el.scrollWidth; });
   app.querySelectorAll('[data-chart-opt]').forEach(el=>el.addEventListener('click', ()=>{ const k = el.getAttribute('data-chart-opt'); state.chartOpts[k] = !state.chartOpts[k]; try{ localStorage.setItem('trainingslog-chart-opts', JSON.stringify(state.chartOpts)); }catch(e){} render(); }));
