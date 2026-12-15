@@ -2877,6 +2877,8 @@ function animateChartFrom(old){
 }
 function renderScoreChart(onlyTest){
   const DAYS = getDayTypes();
+  /* Tage mit gleichem Kurznamen (z. B. alter archivierter B/R und neuer B/R) gelten als derselbe Tag */
+  const grp = k => DAYS[k] ? String(DAYS[k].short || DAYS[k].label || k).trim().toUpperCase() : k;
   const allSessions = state.sessions.filter(s => {
     const day = DAYS[s.dayType];
     if(!day) return false;
@@ -2895,7 +2897,7 @@ function renderScoreChart(onlyTest){
   const fDay = filter === 'all' ? null : DAYS[filter];
   const lineColor = fDay ? fDay.accent : 'var(--lime)';
   const title = fDay ? fDay.label.toUpperCase() : 'GESAMT-VERLAUF';
-  const chronological = [...allSessions].reverse().filter(s => !fDay || s.dayType === filter);
+  const chronological = [...allSessions].reverse().filter(s => !fDay || grp(s.dayType) === grp(filter));
   if(chronological.length < 2){
     const one = chronological[0];
     const sc = one ? computeScore(one) : null;
@@ -2905,7 +2907,7 @@ function renderScoreChart(onlyTest){
   const idxMap = strengthIndexMap(onlyTest);
   const points = chronological.filter(s=>idxMap[s.id] != null).map(s=>{
     const day = DAYS[s.dayType];
-    return { y: idxMap[s.id], dk: s.dayType, accent: day ? day.accent : 'var(--lime)', id: s.id, date: new Date(s.date) };
+    return { y: idxMap[s.id], dk: grp(s.dayType), accent: day ? day.accent : 'var(--lime)', id: s.id, date: new Date(s.date) };
   });
   if(points.length < 2){
     return `${chips}<div class="eyebrow mono" style="margin:0 0 .5rem;color:${lineColor};">STÄRKE-INDEX</div>
@@ -2984,13 +2986,15 @@ function renderScoreChart(onlyTest){
   const dots = pts.map((p,i)=>`<circle class="c-dot" data-day="${escapeHtml(p.dk||'')}" data-ty="${scaleY(trend[i]).toFixed(1)}" style="--d:${Math.round(150 + i*900/n)}ms;cursor:pointer;${O.dots ? '' : 'display:none;'}" cx="${X(i).toFixed(1)}" cy="${scaleY(p.y).toFixed(1)}" r="${r}" fill="${fDay ? fDay.accent : p.accent}" stroke="${fDay ? '#000' : 'none'}" stroke-width="1" data-chart-point="${p.id}"></circle><circle cx="${X(i).toFixed(1)}" cy="${scaleY(p.y).toFixed(1)}" r="${Math.max(10, Math.min(16, stepX/2))}" fill="transparent" style="cursor:pointer;" data-chart-point="${p.id}"></circle>`).join('');
   /* GESAMT: eine Linie pro Tagtyp in seiner Farbe */
   const dayKeysIn = fDay ? [] : [...new Set(pts.map(p=>p.dk))];
+  const grpInfo = {};
+  Object.keys(DAYS).forEach(k=>{ const g = grp(k); if(!grpInfo[g] || (grpInfo[g].archived && !DAYS[k].archived)) grpInfo[g] = {accent: DAYS[k].accent, label: DAYS[k].short || DAYS[k].label, archived: !!DAYS[k].archived}; });
   const dayLines = dayKeysIn.map(k=>{
     const idx = pts.map((p,i)=>p.dk===k ? i : -1).filter(i=>i>=0);
     if(idx.length < 2) return '';
     const d = idx.map((i,j)=>`${j?'L':'M'} ${X(i).toFixed(1)} ${scaleY(pts[i].y).toFixed(1)}`).join(' ');
-    return `<path class="c-dayline" data-day="${escapeHtml(k)}" d="${d}" fill="none" stroke="${DAYS[k] ? DAYS[k].accent : lineColor}" stroke-width="2" stroke-opacity=".8" stroke-linejoin="round"/>`;
+    return `<path class="c-dayline" data-day="${escapeHtml(k)}" d="${d}" fill="none" stroke="${grpInfo[k] ? grpInfo[k].accent : lineColor}" stroke-width="2" stroke-opacity=".8" stroke-linejoin="round"/>`;
   }).join('');
-  const legend = fDay ? '' : `<div class="chart-legend mono"><span><i style="background:var(--lime);height:4px;"></i>GESAMT</span>${dayKeysIn.map(k=>`<span><i style="background:${DAYS[k] ? DAYS[k].accent : '#888'};"></i>${escapeHtml(DAYS[k] ? (DAYS[k].short || DAYS[k].label) : k)}</span>`).join('')}</div>`;
+  const legend = fDay ? '' : `<div class="chart-legend mono"><span><i style="background:var(--lime);height:4px;"></i>GESAMT</span>${dayKeysIn.map(k=>`<span><i style="background:${grpInfo[k] ? grpInfo[k].accent : '#888'};"></i>${escapeHtml(grpInfo[k] ? grpInfo[k].label : k)}</span>`).join('')}</div>`;
   const plot = `
         ${gridLines}
         ${avgLine}
