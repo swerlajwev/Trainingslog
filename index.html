@@ -3928,6 +3928,8 @@ function attachListeners(){
   app.querySelectorAll('[data-chart-zoom]').forEach(el=>el.addEventListener('click', ()=>{ const old = captureChartGeom(); state.chartZoomAll = !state.chartZoomAll; if(!state.chartZoomAll && (state.chartRange || '1m') === 'all'){ state.chartRange = '1m'; try{ localStorage.setItem('trainingslog-chart-range', '1m'); }catch(e){} } window.__chartSkipAnim = true; render(); animateChartFrom(old); }));
   app.querySelectorAll('[data-chart-range]').forEach(el=>el.addEventListener('click', ()=>{ state.chartZoomAll = false; state.chartRange = el.getAttribute('data-chart-range'); try{ localStorage.setItem('trainingslog-chart-range', state.chartRange); }catch(e){} render(); }));
   app.querySelectorAll('[data-chart-scroll]').forEach(el=>{ el.scrollLeft = el.scrollWidth; });
+  /* Nach der Zeichen-Animation die Strich-Tricks entfernen, sonst bleiben in manchen Browsern Lücken in den Linien */
+  app.querySelectorAll('svg.chart-anim').forEach(el=>setTimeout(()=>el.classList.remove('chart-anim'), 1600));
   app.querySelectorAll('[data-chart-opt]').forEach(el=>el.addEventListener('click', ()=>{ const k = el.getAttribute('data-chart-opt'); state.chartOpts[k] = !state.chartOpts[k]; try{ localStorage.setItem('trainingslog-chart-opts', JSON.stringify(state.chartOpts)); }catch(e){} render(); }));
   app.querySelectorAll('[data-chart-filter]').forEach(el=>el.addEventListener('click', ()=>{ state.chartFilter = el.getAttribute('data-chart-filter'); render(); }));
   app.querySelectorAll('[data-chart-point]').forEach(el=>el.addEventListener('click', (e)=>{ e.stopPropagation(); showSessionPopup(el.getAttribute('data-chart-point')); }));
