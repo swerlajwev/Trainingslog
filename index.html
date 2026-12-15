@@ -1418,7 +1418,7 @@ let state = {
   exerciseChartMode: 'max',
   adoptDayKey: null,
   chartFilter: 'all',
-  chartRange: (()=>{ try{ return localStorage.getItem('trainingslog-chart-range') || '1m'; }catch(e){ return '1m'; } })(),
+  chartRange: (()=>{ try{ return localStorage.getItem('trainingslog-chart-range') || 'all'; }catch(e){ return 'all'; } })(),
   chartOpts: (()=>{ const d = {dots:true, trend:true}; try{ const o = JSON.parse(localStorage.getItem('trainingslog-chart-opts')||'{}'); if(typeof o.dots === 'boolean') d.dots = o.dots; if(typeof o.trend === 'boolean') d.trend = o.trend; }catch(e){} return d; })(),
 };
 const app = document.getElementById('app');
@@ -2925,10 +2925,16 @@ function renderScoreChart(onlyTest){
     allTrend = raw.map((_,i)=>{ const w = raw.slice(Math.max(0, i-2), i+1); return w.reduce((a,b)=>a+b,0)/w.length; });
   }
   /* Zeitraum: 1M / 3M / ALLE */
-  const RANGES = [['1m','1M',31],['3m','3M',92],['all','ALLE',0]];
+  /* Zeitraum-Knöpfe erscheinen erst, wenn du schon länger trackst als der Zeitraum lang ist */
+  const ALL_RANGES = [['1m','1M',31],['3m','3M',92],['6m','6M',183],['12m','12M',365],['all','ALLE',0]];
+  const firstDate = Math.min(...allSessions.map(x=>new Date(x.date).getTime()));
+  const spanDays = (Date.now() - firstDate) / 86400000;
+  let RANGES = ALL_RANGES.filter(([k,,d]) => k === 'all' || spanDays > d + 7);
+  if(RANGES.length === 1) RANGES = [];   /* nur ALLE übrig: gar keine Knöpfe zeigen */
   const zoomAll = !!state.chartZoomAll;   /* Raus-Zoom: alle Sessions auf einmal, ohne Wischen */
-  let range = zoomAll ? 'all' : (state.chartRange || '1m');
-  const rDef = RANGES.find(x=>x[0]===range) || RANGES[0];
+  let range = zoomAll ? 'all' : (state.chartRange || 'all');
+  if(!RANGES.some(x=>x[0]===range)) range = 'all';
+  const rDef = RANGES.find(x=>x[0]===range) || ['all','ALLE',0];
   let startIdx = 0;
   if(rDef[2]){
     const cut = Date.now() - rDef[2]*86400000;
@@ -3009,7 +3015,7 @@ function renderScoreChart(onlyTest){
   const zoomIc = zoomAll
     ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="M21 21l-6-6M7 10h6M10 7v6"/></svg>'
     : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="M21 21l-6-6M7 10h6"/></svg>';
-  const rangeBtns = `<div class="range-row">${RANGES.map(([k,l])=>`<button class="range-btn mono ${!zoomAll && range===k?'on':''}" data-chart-range="${k}">${l}</button>`).join('')}<button class="range-btn zoom-btn ${zoomAll?'on':''}" data-chart-zoom="1" aria-label="${zoomAll?'Wieder reinzoomen':'Alle Sessions auf einmal'}">${zoomIc}</button></div>`;
+  const rangeBtns = `<div class="range-row">${RANGES.map(([k,l])=>`<button class="range-btn mono ${!zoomAll && range===k?'on':''}" data-chart-range="${k}">${l}</button>`).join('')}${(scroll || zoomAll) ? `<button class="range-btn zoom-btn ${zoomAll?'on':''}" data-chart-zoom="1" aria-label="${zoomAll?'Wieder reinzoomen':'Alle Sessions auf einmal'}">${zoomIc}</button>` : ''}</div>`;
   const svgBody = scroll
     ? `<div class="chart-scroll-wrap">
         <svg class="chart-yaxis" viewBox="0 0 ${padL} ${h}" width="${padL}" height="${h}">${yLabels(padL-6)}</svg>
@@ -3930,7 +3936,7 @@ function attachListeners(){
   app.querySelectorAll('[data-profile-gender]').forEach(el=>el.addEventListener('click', ()=>{ state.profile.gender = el.getAttribute('data-profile-gender'); render(); }));
   app.querySelectorAll('[data-profile-exp]').forEach(el=>el.addEventListener('click', ()=>{ state.profile.experience = el.getAttribute('data-profile-exp'); render(); }));
   app.querySelectorAll('[data-profile-save]').forEach(el=>el.addEventListener('click', ()=>{ saveProfile(state.profile); showToast('✓ PROFIL GESPEICHERT'); render(); }));
-  app.querySelectorAll('[data-chart-zoom]').forEach(el=>el.addEventListener('click', ()=>{ const old = captureChartGeom(); state.chartZoomAll = !state.chartZoomAll; if(!state.chartZoomAll && (state.chartRange || '1m') === 'all'){ state.chartRange = '1m'; try{ localStorage.setItem('trainingslog-chart-range', '1m'); }catch(e){} } window.__chartSkipAnim = true; render(); animateChartFrom(old); }));
+  app.querySelectorAll('[data-chart-zoom]').forEach(el=>el.addEventListener('click', ()=>{ const old = captureChartGeom(); state.chartZoomAll = !state.chartZoomAll; if(!state.chartZoomAll && (state.chartRange || 'all') === 'all' && document.querySelector('[data-chart-range="1m"]')){ state.chartRange = '1m'; try{ localStorage.setItem('trainingslog-chart-range', '1m'); }catch(e){} } window.__chartSkipAnim = true; render(); animateChartFrom(old); }));
   app.querySelectorAll('[data-chart-range]').forEach(el=>el.addEventListener('click', ()=>{ state.chartZoomAll = false; state.chartRange = el.getAttribute('data-chart-range'); try{ localStorage.setItem('trainingslog-chart-range', state.chartRange); }catch(e){} render(); }));
   app.querySelectorAll('[data-chart-scroll]').forEach(el=>{ el.scrollLeft = el.scrollWidth; });
   /* Nach der Zeichen-Animation die Strich-Tricks entfernen, sonst bleiben in manchen Browsern Lücken in den Linien */
