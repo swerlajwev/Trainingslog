@@ -1543,8 +1543,8 @@ function measureSession(s){
 }
 /* Offene Nachfrage (z.B. nach Neuladen) erneut stellen; Nachfragen unter der Grenze still entfernen. */
 function askLongGap(st){
-  askConfirm({ title:'Lange Pause?', message:`Seit deinem letzten Satz sind <b>${st.gapAsk} Minuten</b> vergangen. Warst du die ganze Zeit im Gym?`,
-    confirmLabel:'JA, PAUSE', cancelLabel:'NEIN, WAR WEG',
+  askConfirm({ title:'Lange Pause?', message:`Seit deinem letzten Satz sind <b>${st.gapAsk} Minuten</b> vergangen. Hast du so lange Pause gemacht oder nur vergessen einzutragen?`,
+    confirmLabel:'JA, PAUSE', cancelLabel:'NEIN, VERGESSEN',
     onConfirm:()=>{ st.gapOk = true; delete st.gapAsk; persistDraft(); },
     onCancel:()=>{ st.gapOk = false; delete st.gapAsk; persistDraft(); } });
 }
