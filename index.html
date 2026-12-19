@@ -371,7 +371,7 @@ function getTrainSettings(){
 const EXERCISE_LIBRARY = {
   'BRUST': ['Bankdrücken','Schrägbankdrücken','Kurzhantel-Bankdrücken','Kurzhantel-Schrägbank','Butterfly','Kabel-Flys','Dips','Liegestütze','Brustpresse (Maschine)'],
   'RÜCKEN': ['Klimmzüge','Breiter Latzug','Enges Latziehen','High-to-Low Latziehen','T-Bar Row','Langhantelrudern','Kurzhantelrudern (einarmig)','Enges Rudern','Kabelrudern','Pullover am Kabel','Kreuzheben','Hyperextensions'],
-  'SCHULTERN': ['Schulterpresse','Kurzhantel-Schulterdrücken','Seitheben','Seitheben am Kabel','Frontheben','Hintere Schultern','Face Pulls','Reverse Butterfly','Shrugs'],
+  'SCHULTERN': ['Schulterpresse','Kurzhantel-Schulterdrücken','Seitheben sitzend','Kabel-Seitheben','Frontheben','Hintere Schultern','Face Pulls','Reverse Butterfly','Shrugs'],
   'ARME': ['Bizepscurls','Langhantelcurls','Hammercurls (einarmig)','Konzentrationscurls','Kabelcurls','Preacher Curls','Trizeps Push-Down','Trizeps überkopf','French Press','Enges Bankdrücken','Kickbacks','Unterarme'],
   'BEINE': ['Kniebeugen','Beinpresse','Beinstrecker','Beinbeuger','Rumänisches Kreuzheben','Ausfallschritte','Bulgarian Split Squats','Hip Thrust','Wadenheben','Adduktoren','Abduktoren'],
   'BAUCH': ['Crunches','Kabel-Crunches','Beinheben hängend','Plank','Russian Twists','Ab-Wheel'],
@@ -389,7 +389,7 @@ const HUMAN_REFERENCE = {
   '__overall__':4000,
   'Bankdrücken':2200, 'Schrägbankdrücken':1700, 'High-to-Low Latziehen':1900,
   'T-Bar Row':1800, 'Breiter Latzug':1700, 'Klimmzüge':1400, 'Enges Rudern':1800,
-  'Seitheben':450, 'Hintere Schultern':450, 'Schulterpresse':1500,
+  'Seitheben':450, 'Kabel-Seitheben':450, 'Hintere Schultern':450, 'Schulterpresse':1500,
   'Bizepscurls':550, 'Trizeps Push-Down':750, 'Hammercurls (einarmig)':550,
   'Trizeps überkopf':650, 'Unterarme':400, 'Kabel-Flys':1000,
   'Dips': 1600,
@@ -719,7 +719,8 @@ function adoptTestDay(key){
 }
 
 /* ===== Doppelte Übungsnamen zusammenführen (auch in alten Sessions) ===== */
-const EX_ALIASES = { 'Kabelfliegende':'Kabel-Flys', 'Untere Brust / Kabel-Flys':'Kabel-Flys', 'Butterfly / Pec-Deck':'Butterfly' };
+const EX_ALIASES = { 'Kabelfliegende':'Kabel-Flys', 'Untere Brust / Kabel-Flys':'Kabel-Flys', 'Butterfly / Pec-Deck':'Butterfly',
+  'Seitheben':'Kabel-Seitheben', 'Seitheben am Kabel':'Kabel-Seitheben', 'Abs kabelturm':'Kabel-Crunches', 'Schräge Crunche':'Schräge Crunches', 'Trizeps Überkopf':'Trizeps überkopf' };
 const canonEx = n => EX_ALIASES[n] || n;
 function migrateExNames(sessions, draft){
   let changed = false;
