@@ -1446,7 +1446,36 @@ window.addEventListener('popstate', (ev)=>{
   suppressHistoryPush = false;
 });
 const DRAFT_KEY = 'trainingslog-draft-v1';
-function updateScorePreview(){ const el = document.getElementById('scorePreview'); if(el && state.draft) el.innerHTML = scoreCardHtml(state.draft, 'TAGES-SCORE (VORSCHAU)'); }
+function updateScorePreview(){ const el = document.getElementById('scorePreview'); if(el && state.draft) el.innerHTML = scoreCardHtml(state.draft, 'TAGES-SCORE (VORSCHAU)'); updateSetProgress(); }
+/* ===== Sätze & Zeit pro Tag (aus den letzten 3 Sessions) ===== */
+function setIsDone(st){ return ['reps','repsLeft','repsRight','min'].some(k => String(st[k] ?? '').trim() !== ''); }
+function dayPlanStats(dayKey){
+  const recent = state.sessions.filter(s=>s.dayType===dayKey && (!state.draft || s.id !== state.draft.id)).slice(0,3);
+  if(!recent.length) return null;
+  const sets = recent.map(s=>(s.exercises||[]).reduce((n,ex)=>n + (ex.sets||[]).filter(setIsDone).length, 0));
+  const timed = recent.filter(s=>s.gymMeasured && s.gymMin);
+  const avgSets = Math.round(sets.reduce((a,b)=>a+b,0) / sets.length);
+  const avgMin = timed.length ? Math.round(timed.reduce((a,s)=>a+s.gymMin,0) / timed.length) : null;
+  let minPerSet = null;
+  if(timed.length){
+    const tSets = timed.reduce((n,s)=>n + (s.exercises||[]).reduce((m,ex)=>m + (ex.sets||[]).filter(setIsDone).length, 0), 0);
+    if(tSets) minPerSet = timed.reduce((a,s)=>a+s.gymMin,0) / tSets;
+  }
+  return { sets: avgSets, min: avgMin, minPerSet };
+}
+function setProgressHtml(d, accent){
+  if(!d || !(d.exercises||[]).length) return '';
+  let total = 0, done = 0;
+  d.exercises.forEach(ex=>(ex.sets||[]).forEach(st=>{ total++; if(setIsDone(st)) done++; }));
+  const left = total - done;
+  const ps = dayPlanStats(d.dayType);
+  const per = (ps && ps.minPerSet) || 4.5;
+  const estMin = Math.round(left * per);
+  const pct = total ? Math.round(done / total * 100) : 0;
+  const txt = left === 0 ? 'ALLE SÄTZE ERLEDIGT' : `NOCH ${left} ${left===1?'SATZ':'SÄTZE'} · CA. ${estMin} MIN`;
+  return `<div class="mono" style="display:flex;justify-content:space-between;align-items:baseline;font-size:.65rem;letter-spacing:.14em;margin-bottom:.35rem;"><span style="color:${left===0?'var(--lime)':'var(--text-dim)'};">${txt}</span><span style="color:var(--text-mute);">${done}/${total}</span></div><div style="height:6px;background:var(--border);"><div style="width:${pct}%;height:100%;background:${accent};transition:width .3s;"></div></div>`;
+}
+function updateSetProgress(){ const el = document.getElementById('setProgress'); if(el && state.draft){ const day = getDayTypes()[state.draft.dayType]; el.innerHTML = setProgressHtml(state.draft, day ? day.accent : 'var(--lime)'); } }
 function persistDraft(keepTs){ try{ if(state.draft){ if(!keepTs || !state.draft.updatedAt) state.draft.updatedAt = Date.now(); localStorage.setItem(DRAFT_KEY, JSON.stringify(state.draft)); } else localStorage.removeItem(DRAFT_KEY); }catch(e){} }
 function draftHasContent(d){
   return !!(d && Array.isArray(d.exercises) && d.exercises.length > 0);
@@ -3081,7 +3110,7 @@ function renderHome(){
   const cards = visibleDays.map(day => {
     const last = lastByDay(day.key);
     const isTest = isTestDay(day);
-    return `<div class="day-card"><div class="frame" style="--accent:${day.accent};cursor:pointer;" data-start="${day.key}"><span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span><div class="day-row"><div><div class="eyebrow mono" style="color:${day.accent}">TAG · ${day.short}${isTest?'<span class="test-badge">TEST</span>':''}</div><div class="display" style="font-size:1.3rem;font-weight:600;margin-top:.2rem;">${day.label}</div><div class="mono" style="font-size:.75rem;color:var(--text-mute);margin-top:.3rem;">${last?('ZULETZT: '+fmtDate(last.date)):'NOCH KEINE DATEN'}</div></div><div class="day-badge" style="--accent:${day.accent};color:${day.accent};">${day.short}</div></div>${isTest?`<button class="btn-outline mono" data-adopt-test="${day.key}" style="margin-top:.7rem;font-size:.65rem;padding:.5rem;border-color:${day.accent};color:${day.accent};">${ICON.check} INS NORMALE TRAINING ÜBERNEHMEN</button>`:''}</div></div>`;
+    return `<div class="day-card"><div class="frame" style="--accent:${day.accent};cursor:pointer;" data-start="${day.key}"><span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span><div class="day-row"><div><div class="eyebrow mono" style="color:${day.accent}">TAG · ${day.short}${isTest?'<span class="test-badge">TEST</span>':''}</div><div class="display" style="font-size:1.3rem;font-weight:600;margin-top:.2rem;">${day.label}</div><div class="mono" style="font-size:.75rem;color:var(--text-mute);margin-top:.3rem;">${last?('ZULETZT: '+fmtDate(last.date)):'NOCH KEINE DATEN'}</div>${(()=>{ const ps = dayPlanStats(day.key); return ps ? `<div class="mono" style="font-size:.68rem;color:var(--text-faint);margin-top:.15rem;">≈ ${ps.sets} SÄTZE${ps.min ? ` · CA. ${ps.min} MIN` : ''}</div>` : ''; })()}</div><div class="day-badge" style="--accent:${day.accent};color:${day.accent};">${day.short}</div></div>${isTest?`<button class="btn-outline mono" data-adopt-test="${day.key}" style="margin-top:.7rem;font-size:.65rem;padding:.5rem;border-color:${day.accent};color:${day.accent};">${ICON.check} INS NORMALE TRAINING ÜBERNEHMEN</button>`:''}</div></div>`;
   }).join('');
   return `
     <div class="stat-top">
@@ -3422,6 +3451,7 @@ function renderSession(){
     ${moodRow}${energyRow}${foodRow}
     ${(d.exercises.length===0 && lastSession) ? `<button class="btn-outline mono" data-copy-last="1" style="margin-bottom:1rem;">${ICON.history} LETZTE SESSION ÜBERNEHMEN</button>` : ''}
     ${renderRestBar(day.accent)}
+    <div id="setProgress" style="margin:0 0 1.2rem;">${setProgressHtml(d, day.accent)}</div>
     ${renderSessionPoolBlock(day, d, stats, active)}
     <div id="ex-list-container">${exCards}</div>
     ${renderSessionPoolBlock(day, d, stats, active)}
