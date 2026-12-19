@@ -369,7 +369,7 @@ function getTrainSettings(){
 }
 /* Übungs-Katalog: von Anfang an verfügbar, muss man nicht selbst eintippen */
 const EXERCISE_LIBRARY = {
-  'BRUST': ['Bankdrücken','Schrägbankdrücken','Kurzhantel-Bankdrücken','Kurzhantel-Schrägbank','Butterfly / Pec-Deck','Kabel-Flys','Dips','Liegestütze','Brustpresse (Maschine)'],
+  'BRUST': ['Bankdrücken','Schrägbankdrücken','Kurzhantel-Bankdrücken','Kurzhantel-Schrägbank','Butterfly','Kabel-Flys','Dips','Liegestütze','Brustpresse (Maschine)'],
   'RÜCKEN': ['Klimmzüge','Breiter Latzug','Enges Latziehen','High-to-Low Latziehen','T-Bar Row','Langhantelrudern','Kurzhantelrudern (einarmig)','Enges Rudern','Kabelrudern','Pullover am Kabel','Kreuzheben','Hyperextensions'],
   'SCHULTERN': ['Schulterpresse','Kurzhantel-Schulterdrücken','Seitheben','Seitheben am Kabel','Frontheben','Hintere Schultern','Face Pulls','Reverse Butterfly','Shrugs'],
   'ARME': ['Bizepscurls','Langhantelcurls','Hammercurls (einarmig)','Konzentrationscurls','Kabelcurls','Preacher Curls','Trizeps Push-Down','Trizeps überkopf','French Press','Enges Bankdrücken','Kickbacks','Unterarme'],
@@ -719,7 +719,7 @@ function adoptTestDay(key){
 }
 
 /* ===== Doppelte Übungsnamen zusammenführen (auch in alten Sessions) ===== */
-const EX_ALIASES = { 'Kabelfliegende':'Kabel-Flys', 'Untere Brust / Kabel-Flys':'Kabel-Flys' };
+const EX_ALIASES = { 'Kabelfliegende':'Kabel-Flys', 'Untere Brust / Kabel-Flys':'Kabel-Flys', 'Butterfly / Pec-Deck':'Butterfly' };
 const canonEx = n => EX_ALIASES[n] || n;
 function migrateExNames(sessions, draft){
   let changed = false;
