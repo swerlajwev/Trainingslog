@@ -332,7 +332,7 @@ function moodIconSvg(key, size){
 }
 const BUILTIN_DAY_TYPES = {
   BR:{ key:'BR', label:'BRUST / RÜCKEN', short:'B/R', accent:'var(--pink)',
-    pool:['Bankdrücken','High-to-Low Latziehen','Schrägbankdrücken','T-Bar Row','Untere Brust / Kabel-Flys','Breiter Latzug','Klimmzüge','Enges Rudern','Seitheben','Hintere Schultern'] },
+    pool:['Bankdrücken','High-to-Low Latziehen','Schrägbankdrücken','T-Bar Row','Kabel-Flys','Breiter Latzug','Klimmzüge','Enges Rudern','Seitheben','Hintere Schultern'] },
   AS:{ key:'AS', label:'ARME / SCHULTERN', short:'A/S', accent:'var(--sky)',
     pool:['Schulterpresse','Seitheben','Bizepscurls','Trizeps Push-Down','Hammercurls (einarmig)','Trizeps überkopf','Unterarme','Hintere Schultern'] },
 };
@@ -369,7 +369,7 @@ function getTrainSettings(){
 }
 /* Übungs-Katalog: von Anfang an verfügbar, muss man nicht selbst eintippen */
 const EXERCISE_LIBRARY = {
-  'BRUST': ['Bankdrücken','Schrägbankdrücken','Kurzhantel-Bankdrücken','Kurzhantel-Schrägbank','Butterfly / Pec-Deck','Kabel-Flys','Untere Brust / Kabel-Flys','Dips','Liegestütze','Brustpresse (Maschine)'],
+  'BRUST': ['Bankdrücken','Schrägbankdrücken','Kurzhantel-Bankdrücken','Kurzhantel-Schrägbank','Butterfly / Pec-Deck','Kabel-Flys','Dips','Liegestütze','Brustpresse (Maschine)'],
   'RÜCKEN': ['Klimmzüge','Breiter Latzug','Enges Latziehen','High-to-Low Latziehen','T-Bar Row','Langhantelrudern','Kurzhantelrudern (einarmig)','Enges Rudern','Kabelrudern','Pullover am Kabel','Kreuzheben','Hyperextensions'],
   'SCHULTERN': ['Schulterpresse','Kurzhantel-Schulterdrücken','Seitheben','Seitheben am Kabel','Frontheben','Hintere Schultern','Face Pulls','Reverse Butterfly','Shrugs'],
   'ARME': ['Bizepscurls','Langhantelcurls','Hammercurls (einarmig)','Konzentrationscurls','Kabelcurls','Preacher Curls','Trizeps Push-Down','Trizeps überkopf','French Press','Enges Bankdrücken','Kickbacks','Unterarme'],
@@ -391,7 +391,7 @@ const HUMAN_REFERENCE = {
   'T-Bar Row':1800, 'Breiter Latzug':1700, 'Klimmzüge':1400, 'Enges Rudern':1800,
   'Seitheben':450, 'Hintere Schultern':450, 'Schulterpresse':1500,
   'Bizepscurls':550, 'Trizeps Push-Down':750, 'Hammercurls (einarmig)':550,
-  'Trizeps überkopf':650, 'Unterarme':400, 'Untere Brust / Kabel-Flys':1000,
+  'Trizeps überkopf':650, 'Unterarme':400, 'Kabel-Flys':1000,
   'Dips': 1600,
 };
 function calcAge(birthDateIso){
@@ -628,6 +628,7 @@ function importBackup(file){
       if(data.customPool && typeof data.customPool === 'object') saveCustomPool(data.customPool);
       if(data.exOverrides && typeof data.exOverrides === 'object') saveExOverrides(data.exOverrides);
       if(data.profile && typeof data.profile === 'object'){ saveProfile(data.profile); state.profile = data.profile; }
+      migrateExNames(state.sessions, null);
       saveSessions(state.sessions); saveBodyScans(state.bodyScans);
       alert('Backup erfolgreich wiederhergestellt!\n\nSessions: ' + state.sessions.length + '\nBody-Scans: ' + state.bodyScans.length);
       render();
@@ -717,6 +718,37 @@ function adoptTestDay(key){
   saveCustomDays(days);
 }
 
+/* ===== Doppelte Übungsnamen zusammenführen (auch in alten Sessions) ===== */
+const EX_ALIASES = { 'Kabelfliegende':'Kabel-Flys', 'Untere Brust / Kabel-Flys':'Kabel-Flys' };
+const canonEx = n => EX_ALIASES[n] || n;
+function migrateExNames(sessions, draft){
+  let changed = false;
+  const fixSession = s => {
+    if(!s || !Array.isArray(s.exercises)) return;
+    const out = [], byName = {};
+    s.exercises.forEach(ex=>{
+      const n = canonEx(ex.name);
+      if(n !== ex.name){ ex.name = n; changed = true; }
+      if(byName[n]){ byName[n].sets = (byName[n].sets||[]).concat(ex.sets||[]); changed = true; }
+      else { byName[n] = ex; out.push(ex); }
+    });
+    s.exercises = out;
+  };
+  (sessions||[]).forEach(fixSession);
+  if(draft) fixSession(draft);
+  const pool = loadCustomPool(); let poolCh = false;
+  Object.keys(pool).forEach(k=>{ if(!Array.isArray(pool[k])) return; const m = [...new Set(pool[k].map(canonEx))]; if(m.length !== pool[k].length || m.some((n,i)=>n !== pool[k][i])){ pool[k] = m; poolCh = true; } });
+  const ov = loadExOverrides(); let ovCh = false;
+  Object.values(ov).forEach(o=>{
+    if(!o || typeof o !== 'object') return;
+    if(o.perArm) Object.keys(o.perArm).forEach(n=>{ const c = canonEx(n); if(c !== n){ if(!(c in o.perArm)) o.perArm[c] = o.perArm[n]; delete o.perArm[n]; ovCh = true; } });
+    if(o.renamed) Object.keys(o.renamed).forEach(n=>{ const c = canonEx(o.renamed[n]); if(c !== o.renamed[n]){ o.renamed[n] = c; ovCh = true; } });
+    if(Array.isArray(o.deleted)){ const d = o.deleted.filter(n => !EX_ALIASES[n]); if(d.length !== o.deleted.length){ o.deleted = d; ovCh = true; } }
+  });
+  if(poolCh) saveCustomPool(pool, true);
+  if(ovCh) saveExOverrides(ov, true);
+  return changed || poolCh || ovCh;
+}
 function getPool(key){
   const builtin = BUILTIN_DAY_TYPES[key] ? BUILTIN_DAY_TYPES[key].pool : [];
   const custom = loadCustomPool()[key] || [];
@@ -726,7 +758,7 @@ function getPool(key){
     if(ov.renamed) names = names.map(n => ov.renamed[n] || n);
     if(ov.deleted) names = names.filter(n => !ov.deleted.includes(n));
   }
-  return [...new Set(names)];
+  return [...new Set(names.map(canonEx))];
 }
 function isPerArm(dayKey, name){ const ov = loadExOverrides(); return !!(ov[dayKey] && ov[dayKey].perArm && ov[dayKey].perArm[name]); }
 function encodeDayShare(dayKey){
@@ -1355,6 +1387,7 @@ function attachCloudSync(uid){
       saveBodyScans(state.bodyScans, true);
     }
     if(firstLoad){ firstLoad = false; cloudReady = true; }
+    if(migrateExNames(state.sessions, state.draft)){ saveSessions(state.sessions); if(state.draft) persistDraft(true); }
     render();
   });
 }
@@ -4052,6 +4085,7 @@ try{ const lv = localStorage.getItem('trainingslog-last-view'); if(lv === 'sessi
 if(draftIsFresh(state.draft) || (state.resumeWanted && draftHasContent(state.draft))){
   state.view = 'session';
 }
+if(migrateExNames(state.sessions, state.draft)){ saveSessions(state.sessions, true); if(state.draft) persistDraft(true); }
 render();
 readPendingSetStart();
 if(fbEnabled){
